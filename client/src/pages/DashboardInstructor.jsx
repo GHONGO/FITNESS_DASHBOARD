@@ -65,7 +65,7 @@ export default function DashboardInstructor() {
       <section className="section-card section-card--highlight">
         <div className="section-header">
           <h1 className="section-title">Coach {user?.name}</h1>
-          <p className="muted">Review client progress, assign new programming, and keep the community engaged.</p>
+          <p className="muted">Review client progress, assign new programs and keep the community engaged.</p>
         </div>
         <div className="cards-grid">
           <MetricCard label="Active clients" value={clients.length} />
@@ -90,7 +90,6 @@ export default function DashboardInstructor() {
                     className={`roster-item ${selectedUserId === client._id ? 'roster-item--active' : ''}`}
                   >
                     <span className="roster-item__name">{client.name}</span>
-                    <span className="roster-item__email">{client.email}</span>
                   </button>
                 ))}
               </div>
@@ -182,3 +181,4 @@ function MetricCard({ label, value }) {
     </article>
   );
 }
+
