@@ -13,6 +13,7 @@ This may require analysis of recipes
 -Create a recommendation algorithm that filters through recipes and recommends them based on a users goals.For this we will need to enforce ratings of recipes also separately so that it gives best fit
 Remove - from diet budget.
 Estimate calories for food servings in recommendations based on quantity.
+Use AI, you can input your meals in a typical day, how its made and what you use. It will then calculate portions vs calories and guide whether you will gain or loose weight. Additionally it will advice/recommend additions for the diet so you can attain needed calories while showing explaining foods vs calories they have.
 
 **Workouts**
 User should 1st choose, home workouts, aerobics or gym.
