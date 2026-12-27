@@ -25,7 +25,13 @@ The application is intentionally one repository and one Next.js deployment. The 
 | Path | Purpose |
 | --- | --- |
 | `app/` | Next.js routes, layouts, Server Actions, and API route handlers |
-| `app/page.jsx` | Redirects `/` to `/dashboard` |
+| `app/page.jsx` | Public SEO landing page |
+| `app/blog/page.jsx` | Public published-blog index |
+| `app/blog/[slug]/page.jsx` | Public article page and Article JSON-LD |
+| `app/opengraph-image.jsx` | Generated 1200×630 OpenGraph/Twitter banner |
+| `app/robots.js` | Search crawler rules and sitemap URL |
+| `app/sitemap.js` | Static routes plus published blog articles |
+| `app/manifest.js` | PWA-style web manifest |
 | `app/dashboard/page.jsx` | Protected server page that loads dashboard data |
 | `app/login/page.jsx` | Email/password sign-in UI |
 | `app/signup/page.jsx` | Email/password registration UI |
@@ -41,6 +47,8 @@ The application is intentionally one repository and one Next.js deployment. The 
 | `lib/supabase/server.js` | Cookie-aware server Supabase client |
 | `lib/supabase/admin.js` | Server-only service-role client |
 | `lib/validation.js` | Zod schemas for all mutation inputs |
+| `lib/seo.js` | Canonical site URL and shared SEO metadata |
+| `lib/blog.js` | Cached public blog queries |
 | `lib/rate-limit.js` | Upstash Redis rate limiting |
 | `lib/jobs.js` | QStash publishing and scheduling |
 | `lib/email.js` | Resend email delivery |
@@ -55,6 +63,26 @@ The application is intentionally one repository and one Next.js deployment. The 
 | `env.example` | Complete environment variable reference |
 
 ## 3. Runtime architecture
+
+### Public SEO surface
+
+The root route is a public landing page. It contains a descriptive H1, feature
+content, links to the blog and account flows, and public metadata.
+
+The public blog routes load only `published` blog rows. Article pages add
+`Article` JSON-LD, canonical URLs, OpenGraph article metadata, and Twitter cards.
+
+The root layout adds:
+
+- metadata base and canonical URL
+- OpenGraph and Twitter metadata
+- WebSite and SoftwareApplication JSON-LD
+- robots rules
+- manifest and icon references
+
+`app/opengraph-image.jsx` generates the 1200×630 social banner.
+`app/robots.js` and `app/sitemap.js` expose crawler discovery routes.
+The dashboard, login, signup, and authentication routes are marked noindex.
 
 ### Server-rendered data
 

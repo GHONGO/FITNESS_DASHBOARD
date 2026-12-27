@@ -13,6 +13,8 @@ ForgeFit is a single-project Next.js fitness dashboard with Supabase Postgres, e
 - Upstash Redis mutation/upload rate limiting
 - Sentry errors/tracing and PostHog analytics
 - Health endpoint for deployment checks
+- Public SEO landing page and fitness blog
+- OpenGraph banner, Twitter cards, sitemap, robots, manifest, and structured data
 - Responsive red/black interface
 
 ## Project phases
@@ -109,6 +111,11 @@ Never expose server-only variables through `NEXT_PUBLIC_*`:
 ## Main paths
 
 - `app/dashboard/page.jsx` - protected server data loading
+- `app/page.jsx` - public SEO landing page
+- `app/blog/page.jsx` - public fitness blog index
+- `app/blog/[slug]/page.jsx` - public article and Article structured data
+- `app/opengraph-image.jsx` - generated 1200×630 social banner
+- `app/sitemap.js` / `app/robots.js` - crawler discovery and indexing rules
 - `components/FitnessDashboard.jsx` - interactive dashboard
 - `app/actions.js` - validated server mutations
 - `app/api/uploads/sign/route.js` - signed media upload authorization
@@ -132,3 +139,4 @@ The production build is the minimum validation. Before production:
 - test QStash signature verification
 - verify Sentry and PostHog events
 - verify `/api/health`
+- verify `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, and `/opengraph-image`
