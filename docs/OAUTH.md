@@ -1,0 +1,86 @@
+# Google and Apple OAuth setup
+
+ForgeFit uses Supabase Auth for Google and Apple sign-in. The application code
+is ready, but provider credentials must be entered in the Supabase dashboard.
+Never place provider secrets in the Next.js application or in `NEXT_PUBLIC_*`
+environment variables.
+
+## Supabase callback URL
+
+For every provider, use:
+
+```text
+https://<project-ref>.supabase.co/auth/v1/callback
+```
+
+The application callback route is:
+
+```text
+https://<your-domain>/auth/callback
+```
+
+Add both production and local callback URLs to Supabase Authentication
+settings:
+
+```text
+https://<your-domain>/auth/callback
+http://localhost:3000/auth/callback
+```
+
+## Google
+
+1. Create or select a Google Cloud project.
+2. Configure OAuth consent screen information.
+3. Create a Web application OAuth client.
+4. Add the Supabase callback URL as an authorized redirect URI.
+5. In Supabase:
+   - Open Authentication → Providers.
+   - Enable Google.
+   - Enter the Google Client ID.
+   - Enter the Google Client Secret.
+   - Save.
+
+The app requests `openid`, `email`, and `profile` scopes.
+
+## Apple
+
+1. In Apple Developer, create or select an App ID.
+2. Enable Sign in with Apple.
+3. Create a Services ID for web sign-in.
+4. Configure the Services ID return URL with the Supabase callback URL.
+5. Create a Sign in with Apple private key.
+6. Record:
+   - Team ID
+   - Services ID / Client ID
+   - Key ID
+   - Private key contents
+7. In Supabase:
+   - Open Authentication → Providers.
+   - Enable Apple.
+   - Enter the Services ID as the Client ID.
+   - Enter the Team ID, Key ID, and private key.
+   - Save.
+
+The app requests `name` and `email` scopes.
+
+## Verification
+
+For each provider:
+
+1. Open `/login`.
+2. Select the provider button.
+3. Complete provider consent.
+4. Confirm redirect to `/auth/callback`.
+5. Confirm redirect to `/dashboard`.
+6. Confirm the user has a matching `profiles` row.
+7. Sign out and repeat sign-in.
+8. Test account linking where email/password and OAuth share an email.
+
+## Security
+
+- Provider secrets remain in Supabase.
+- The app uses only the public Supabase anon key.
+- OAuth callbacks exchange a code on the server.
+- The callback validates `next` as a local path.
+- Provider credentials are never committed to Git.
+- Use separate provider credentials for staging and production.

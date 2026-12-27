@@ -6,6 +6,7 @@ ForgeFit is a single-project Next.js fitness dashboard with Supabase Postgres, e
 
 - Protected dashboard with overview, workouts, nutrition, community, and blog views
 - Supabase email/password authentication
+- Google and Apple OAuth buttons through Supabase Auth
 - Server-side workout, meal, forum, and blog mutations
 - Postgres RLS and role-aware database policies
 - Signed media uploads to Supabase Objects
@@ -16,6 +17,7 @@ ForgeFit is a single-project Next.js fitness dashboard with Supabase Postgres, e
 - Public SEO landing page and fitness blog
 - OpenGraph banner, Twitter cards, sitemap, robots, manifest, and structured data
 - Responsive red/black interface
+- Supabase Realtime forum feed and notifications
 
 ## Project phases
 
@@ -117,12 +119,14 @@ Never expose server-only variables through `NEXT_PUBLIC_*`:
 - `app/opengraph-image.jsx` - generated 1200×630 social banner
 - `app/sitemap.js` / `app/robots.js` - crawler discovery and indexing rules
 - `components/FitnessDashboard.jsx` - interactive dashboard
+- `components/OAuthButtons.jsx` - Google and Apple sign-in
 - `app/actions.js` - validated server mutations
 - `app/api/uploads/sign/route.js` - signed media upload authorization
 - `app/api/jobs/weekly-summary/route.js` - verified QStash job
 - `supabase/migrations/20261227000000_initial_schema.sql` - database and RLS
 - `docs/ARCHITECTURE.md` - system design and security
 - `docs/DEVELOPER_GUIDE.md` - feature and code-location guide
+- `docs/OAUTH.md` - Google and Apple provider setup
 - `docs/DEPLOYMENT.md` - Vercel/Cloudflare setup
 
 ## Validation

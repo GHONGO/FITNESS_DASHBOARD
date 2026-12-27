@@ -238,6 +238,30 @@ create index forum_posts_search_idx on forum_posts using gin(search_vector);
 create index background_jobs_queue_idx on background_jobs(status, available_at);
 create index audit_logs_actor_created_idx on audit_logs(actor_id, created_at desc);
 
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'forum_posts'
+  ) then
+    execute 'alter publication supabase_realtime add table public.forum_posts';
+  end;
+
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'notifications'
+  ) then
+    execute 'alter publication supabase_realtime add table public.notifications';
+  end;
+end;
+$$;
+
 create or replace function set_updated_at()
 returns trigger
 language plpgsql

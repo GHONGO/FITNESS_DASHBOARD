@@ -38,7 +38,9 @@ Postgres full-text search vectors are included for recipes, forum posts, and blo
 
 ## Authentication
 
-Email/password authentication is implemented through Supabase Auth. OAuth is intentionally not enabled yet because provider configuration and callback behavior are separate deployment decisions.
+Email/password authentication is implemented through Supabase Auth.
+Google and Apple OAuth buttons are implemented. Provider credentials remain
+in Supabase and must be configured through the Supabase dashboard.
 
 Protected routes use the Supabase SSR proxy. Server Actions re-check the authenticated user and apply RLS. The service role is never exposed to browser code.
 
@@ -82,11 +84,22 @@ Use `/api/jobs/schedule` as an administrator-only endpoint to create the recurri
 
 ## Realtime
 
-Realtime is deliberately deferred. The schema and RLS policies are ready for Supabase Realtime, but no Realtime publication is enabled. Before enabling it, decide:
+The application uses Supabase Realtime for database-backed updates. It does not
+use Socket.IO. The current realtime surface includes:
+
+- Published forum post inserts, updates, and deletes
+- New user notifications
+
+The initial migration adds `forum_posts` and `notifications` to the
+`supabase_realtime` publication. RLS continues to apply to subscriptions.
+
+Before expanding realtime, decide:
 
 - whether chat, presence, typing, or feed updates are required
 - whether Supabase Realtime or a dedicated provider is preferred
 - which tables can be broadcast
 - which events require authorization and delivery guarantees
 
-The recommended first realtime implementation is Supabase Realtime for Postgres-backed chat and feed updates, with the database as the source of truth.
+The recommended next realtime implementation is private, Postgres-backed chat
+with Supabase Realtime. The database remains the source of truth. Presence and
+typing indicators should use ephemeral Broadcast channels.

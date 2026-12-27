@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createClient } from '../../lib/supabase/client';
+import OAuthButtons from '../../components/OAuthButtons';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,6 +38,8 @@ export default function LoginPage() {
         <p className="eyebrow">Member access</p>
         <h1>Welcome back</h1>
         <p>Sign in to continue your training and nutrition plan.</p>
+        <OAuthButtons onError={setError} />
+        <div className="auth-divider"><span>or use email</span></div>
         <form onSubmit={handleSubmit} className="auth-form">
           <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" /></label>
           <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>

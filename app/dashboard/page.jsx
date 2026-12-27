@@ -10,7 +10,14 @@ export default async function DashboardPage() {
 
   if (!user) redirect('/login');
 
-  const [profileResult, workoutsResult, mealsResult, forumResult, blogResult] =
+  const [
+    profileResult,
+    workoutsResult,
+    mealsResult,
+    forumResult,
+    blogResult,
+    notificationsResult,
+  ] =
     await Promise.all([
       supabase.from('profiles').select('*').eq('id', user.id).single(),
       supabase
@@ -37,6 +44,12 @@ export default async function DashboardPage() {
         .eq('status', 'published')
         .order('published_at', { ascending: false })
         .limit(20),
+      supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(20),
     ]);
 
   return (
@@ -46,6 +59,7 @@ export default async function DashboardPage() {
       initialMeals={mealsResult.data || []}
       initialForumPosts={forumResult.data || []}
       initialBlogPosts={blogResult.data || []}
+      initialNotifications={notificationsResult.data || []}
     />
   );
 }

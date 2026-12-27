@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   createBlogPost,
   createForumPost,
@@ -9,6 +9,7 @@ import {
   markMediaReady,
   toggleWorkout as toggleWorkoutAction,
 } from '../app/actions';
+import { createClient } from '../lib/supabase/client';
 
 const navItems = [
   ['overview', 'Overview'],
@@ -78,12 +79,15 @@ export default function FitnessDashboard({
   initialMeals,
   initialForumPosts,
   initialBlogPosts,
+  initialNotifications,
 }) {
   const [active, setActive] = useState('overview');
   const [workouts, setWorkouts] = useState(initialWorkouts.map(normalizeWorkout));
   const [meals, setMeals] = useState(initialMeals.map(normalizeMeal));
   const [posts, setPosts] = useState(initialForumPosts.map(normalizeForumPost));
   const [blogPosts, setBlogPosts] = useState(initialBlogPosts);
+  const [notifications, setNotifications] = useState(initialNotifications);
+  const [showNotifications, setShowNotifications] = useState(false);
   const [workoutTitle, setWorkoutTitle] = useState('');
   const [workoutCategory, setWorkoutCategory] = useState('Strength');
   const [mealTitle, setMealTitle] = useState('');
@@ -94,6 +98,63 @@ export default function FitnessDashboard({
   const [blogCover, setBlogCover] = useState(null);
   const [showNew, setShowNew] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!initialProfile?.id) return undefined;
+
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`dashboard:${initialProfile.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'forum_posts',
+        },
+        async (payload) => {
+          if (payload.eventType === 'DELETE') {
+            setPosts((items) => items.filter((item) => item.id !== payload.old.id));
+            return;
+          }
+
+          const { data, error: fetchError } = await supabase
+            .from('forum_posts')
+            .select(
+              '*, profiles!forum_posts_author_id_fkey(display_name, avatar_url)'
+            )
+            .eq('id', payload.new.id)
+            .eq('status', 'published')
+            .maybeSingle();
+
+          if (fetchError || !data) return;
+          setPosts((items) => [
+            normalizeForumPost(data),
+            ...items.filter((item) => item.id !== data.id),
+          ]);
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${initialProfile.id}`,
+        },
+        (payload) => {
+          setNotifications((items) => [
+            payload.new,
+            ...items.filter((item) => item.id !== payload.new.id),
+          ]);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [initialProfile?.id]);
 
   const completed = useMemo(() => workouts.filter((item) => item.completed).length, [workouts]);
 
@@ -247,13 +308,57 @@ export default function FitnessDashboard({
 
       <main className="main">
         <header className="topbar">
-          <button className="mobile-brand"><span className="brand-mark"><span /></span>FORGEFIT</button>
+          <button className="mobile-brand" onClick={() => setActive('overview')} aria-label="Go to overview"><span className="brand-mark"><span /></span>FORGEFIT</button>
           <div className="top-actions">
             <button className="icon-button" aria-label="Calendar"><Icon name="calendar"/></button>
-            <button className="icon-button notification" aria-label="Notifications"><Icon name="bell"/></button>
+            <button
+              className="icon-button notification"
+              aria-label="Notifications"
+              aria-expanded={showNotifications}
+              onClick={() => setShowNotifications((visible) => !visible)}
+            >
+              <Icon name="bell"/>
+              {notifications.filter((item) => !item.read_at).length > 0 && (
+                <span className="notification-count">
+                  {notifications.filter((item) => !item.read_at).length}
+                </span>
+              )}
+            </button>
             <button className="add-button" onClick={() => setShowNew(true)}><Icon name="plus" size={18}/>New plan</button>
           </div>
+          {showNotifications && (
+            <div className="notification-panel">
+              <div className="notification-panel-head">
+                <strong>Notifications</strong>
+                <button onClick={() => setShowNotifications(false)} aria-label="Close notifications">×</button>
+              </div>
+              {notifications.length === 0 ? (
+                <p>No notifications yet.</p>
+              ) : (
+                notifications.slice(0, 8).map((notification) => (
+                  <div className="notification-item" key={notification.id}>
+                    <strong>{notification.title}</strong>
+                    {notification.body && <p>{notification.body}</p>}
+                    <small>{new Date(notification.created_at).toLocaleDateString()}</small>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
         </header>
+
+        <nav className="mobile-nav" aria-label="Dashboard navigation">
+          {navItems.map(([id, label]) => (
+            <button
+              key={id}
+              className={active === id ? 'mobile-nav-item active' : 'mobile-nav-item'}
+              onClick={() => setActive(id)}
+            >
+              <Icon name={id} size={18}/>
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
 
         <div className="content">
           {error && <div className="dashboard-error">{error}</div>}

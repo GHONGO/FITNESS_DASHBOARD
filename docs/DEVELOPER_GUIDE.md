@@ -34,6 +34,7 @@ The application is intentionally one repository and one Next.js deployment. The 
 | `app/manifest.js` | PWA-style web manifest |
 | `app/dashboard/page.jsx` | Protected server page that loads dashboard data |
 | `app/login/page.jsx` | Email/password sign-in UI |
+| `components/OAuthButtons.jsx` | Google and Apple Supabase OAuth buttons |
 | `app/signup/page.jsx` | Email/password registration UI |
 | `app/auth/callback/route.js` | Exchanges an email confirmation code for a session |
 | `app/auth/sign-out/route.js` | Signs out and redirects to login |
@@ -48,6 +49,7 @@ The application is intentionally one repository and one Next.js deployment. The 
 | `lib/supabase/admin.js` | Server-only service-role client |
 | `lib/validation.js` | Zod schemas for all mutation inputs |
 | `lib/seo.js` | Canonical site URL and shared SEO metadata |
+| `lib/auth.js` | Safe local redirect-path validation |
 | `lib/blog.js` | Cached public blog queries |
 | `lib/rate-limit.js` | Upstash Redis rate limiting |
 | `lib/jobs.js` | QStash publishing and scheduling |
@@ -60,6 +62,7 @@ The application is intentionally one repository and one Next.js deployment. The 
 | `supabase/migrations/` | Postgres schema, functions, triggers, RLS, and storage policies |
 | `docs/ARCHITECTURE.md` | System design and infrastructure decisions |
 | `docs/DEPLOYMENT.md` | Vercel/Cloudflare deployment instructions |
+| `docs/OAUTH.md` | Google and Apple provider setup |
 | `env.example` | Complete environment variable reference |
 
 ## 3. Runtime architecture
@@ -147,6 +150,18 @@ Authentication is currently email/password through Supabase Auth.
 `app/login/page.jsx` calls `supabase.auth.signInWithPassword`.
 
 After successful sign-in, the browser routes to `/dashboard` and refreshes server data.
+
+### Google and Apple
+
+`components/OAuthButtons.jsx` calls `supabase.auth.signInWithOAuth`.
+
+- Google requests `openid`, `email`, and `profile`.
+- Apple requests `name` and `email`.
+- The callback is `/auth/callback`.
+- `lib/auth.js` prevents open redirects.
+- Provider credentials remain in the Supabase dashboard.
+
+See `docs/OAUTH.md` for provider setup.
 
 ### Session handling
 
@@ -329,6 +344,23 @@ Supported buckets:
 - `forum-media`
 
 The initial migration sets maximum sizes and MIME allowlists in Supabase Storage.
+
+## 7A. Realtime updates
+
+`components/FitnessDashboard.jsx` creates a Supabase Realtime channel.
+
+It subscribes to:
+
+- `forum_posts` changes for live community feed updates
+- `notifications` inserts filtered by the authenticated profile ID
+
+Realtime events update client state, but database writes remain authoritative.
+RLS applies to the subscription. The initial migration publishes both tables
+through `supabase_realtime`.
+
+The app does not use Socket.IO. Socket.IO would require persistent server
+connections and additional infrastructure that is unsuitable for serverless
+Next.js deployment.
 
 ## 8. Background jobs
 

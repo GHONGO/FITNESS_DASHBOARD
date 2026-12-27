@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { createClient } from '../../lib/supabase/client';
+import OAuthButtons from '../../components/OAuthButtons';
 
 export default function SignupPage() {
   const [name, setName] = useState('');
@@ -40,7 +41,9 @@ export default function SignupPage() {
         <div className="brand"><span className="brand-mark"><span /></span><span>FORGE<span>FIT</span></span></div>
         <p className="eyebrow">Start your plan</p>
         <h1>Create account</h1>
-        <p>Use email and password. OAuth can be enabled later without changing the data model.</p>
+        <p>Create an account with Google, Apple, or email and password.</p>
+        <OAuthButtons onError={setError} />
+        <div className="auth-divider"><span>or use email</span></div>
         <form onSubmit={handleSubmit} className="auth-form">
           <label>Name<input value={name} onChange={(event) => setName(event.target.value)} required autoComplete="name" /></label>
           <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" /></label>
