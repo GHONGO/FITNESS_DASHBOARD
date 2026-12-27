@@ -1,0 +1,376 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import {
+  createBlogPost,
+  createForumPost,
+  createMeal,
+  createWorkout,
+  markMediaReady,
+  toggleWorkout as toggleWorkoutAction,
+} from '../app/actions';
+
+const navItems = [
+  ['overview', 'Overview'],
+  ['workouts', 'Workouts'],
+  ['nutrition', 'Nutrition'],
+  ['community', 'Community'],
+  ['blog', 'Blog'],
+];
+
+function Icon({ name, size = 20 }) {
+  const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
+  const paths = {
+    overview: <><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></>,
+    workouts: <><path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/></>,
+    nutrition: <><path d="M12 22c4.4 0 8-3.6 8-8 0-5-4-10-8-12-4 2-8 7-8 12 0 4.4 3.6 8 8 8Z"/><path d="M12 22c-2.8-4-2.8-8 0-12 2.8 4 2.8 8 0 12Z"/></>,
+    community: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></>,
+    blog: <><path d="M5 3h14v18H5z"/><path d="M9 7h6M9 11h6M9 15h4"/></>,
+    calendar: <><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></>,
+    bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M13.7 21h-3.4"/></>,
+    plus: <><path d="M12 5v14M5 12h14"/></>,
+    arrow: <><path d="M5 12h14M13 6l6 6-6 6"/></>,
+    fire: <><path d="M12 22c4 0 7-3 7-7 0-3-2-5-4-7 0 2-1 3-2 3 1-4-1-7-5-9 1 4-3 6-3 11 0 5 3 9 7 9Z"/></>,
+    clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
+    target: <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></>,
+    check: <><path d="m5 12 4 4L19 6"/></>,
+    chevron: <><path d="m9 18 6-6-6-6"/></>,
+  };
+  return <svg {...common}>{paths[name]}</svg>;
+}
+
+function normalizeWorkout(workout) {
+  return {
+    id: workout.id,
+    title: workout.title,
+    category: workout.category,
+    duration: workout.duration_minutes,
+    day: workout.scheduled_for
+      ? new Date(workout.scheduled_for).toLocaleDateString()
+      : 'Next up',
+    completed: Boolean(workout.completed_at),
+  };
+}
+
+function normalizeMeal(meal) {
+  return {
+    id: meal.id,
+    name: meal.name,
+    calories: meal.calories,
+    protein: meal.protein_grams,
+    time: meal.meal_type,
+  };
+}
+
+function normalizeForumPost(post) {
+  return {
+    id: post.id,
+    author: post.profiles?.display_name || 'ForgeFit member',
+    body: post.body,
+    time: new Date(post.created_at).toLocaleDateString(),
+    likes: post.like_count || 0,
+  };
+}
+
+export default function FitnessDashboard({
+  initialProfile,
+  initialWorkouts,
+  initialMeals,
+  initialForumPosts,
+  initialBlogPosts,
+}) {
+  const [active, setActive] = useState('overview');
+  const [workouts, setWorkouts] = useState(initialWorkouts.map(normalizeWorkout));
+  const [meals, setMeals] = useState(initialMeals.map(normalizeMeal));
+  const [posts, setPosts] = useState(initialForumPosts.map(normalizeForumPost));
+  const [blogPosts, setBlogPosts] = useState(initialBlogPosts);
+  const [workoutTitle, setWorkoutTitle] = useState('');
+  const [workoutCategory, setWorkoutCategory] = useState('Strength');
+  const [mealTitle, setMealTitle] = useState('');
+  const [postText, setPostText] = useState('');
+  const [forumMedia, setForumMedia] = useState(null);
+  const [blogTitle, setBlogTitle] = useState('');
+  const [blogBody, setBlogBody] = useState('');
+  const [blogCover, setBlogCover] = useState(null);
+  const [showNew, setShowNew] = useState(false);
+  const [error, setError] = useState('');
+
+  const completed = useMemo(() => workouts.filter((item) => item.completed).length, [workouts]);
+
+  async function addWorkout(event) {
+    event.preventDefault();
+    if (!workoutTitle.trim()) return;
+    setError('');
+    try {
+      const row = await createWorkout({
+        title: workoutTitle,
+        category: workoutCategory,
+        durationMinutes: 45,
+      });
+      setWorkouts((items) => [normalizeWorkout(row), ...items]);
+      setWorkoutTitle('');
+      setShowNew(false);
+    } catch (actionError) {
+      setError(actionError.message);
+    }
+  }
+
+  async function addMeal(event) {
+    event.preventDefault();
+    if (!mealTitle.trim()) return;
+    setError('');
+    try {
+      const row = await createMeal({ name: mealTitle, calories: 520, proteinGrams: 38 });
+      setMeals((items) => [normalizeMeal(row), ...items]);
+      setMealTitle('');
+    } catch (actionError) {
+      setError(actionError.message);
+    }
+  }
+
+  async function addPost(event) {
+    event.preventDefault();
+    if (!postText.trim()) return;
+    setError('');
+    try {
+      let mediaAssetId = null;
+      if (forumMedia) mediaAssetId = await uploadMedia(forumMedia, 'forum-media');
+      const row = await createForumPost({ body: postText, mediaAssetId });
+      setPosts((items) => [
+        normalizeForumPost({
+          ...row,
+          profiles: { display_name: initialProfile?.display_name || 'You' },
+        }),
+        ...items,
+      ]);
+      setPostText('');
+      setForumMedia(null);
+    } catch (actionError) {
+      setError(actionError.message);
+    }
+  }
+
+  async function toggleWorkout(id) {
+    setError('');
+    try {
+      await toggleWorkoutAction(id);
+      setWorkouts((items) =>
+        items.map((item) =>
+          item.id === id ? { ...item, completed: !item.completed } : item
+        )
+      );
+    } catch (actionError) {
+      setError(actionError.message);
+    }
+  }
+
+  async function uploadMedia(file, bucket) {
+    const signResponse = await fetch('/api/uploads/sign', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        bucket,
+        fileName: file.name,
+        contentType: file.type,
+        size: file.size,
+      }),
+    });
+    if (!signResponse.ok) {
+      throw new Error((await signResponse.json()).error || 'Upload authorization failed');
+    }
+    const signed = await signResponse.json();
+    const uploadResponse = await fetch(signed.signedUrl, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${signed.token}`,
+        'Content-Type': file.type,
+        'x-upsert': 'false',
+      },
+      body: file,
+    });
+    if (!uploadResponse.ok) throw new Error('The media upload failed');
+    await markMediaReady(signed.mediaAssetId);
+    return signed.mediaAssetId;
+  }
+
+  async function addBlogPost(event) {
+    event.preventDefault();
+    if (!blogTitle.trim() || !blogBody.trim()) return;
+    setError('');
+    try {
+      let coverMediaId = null;
+      if (blogCover) coverMediaId = await uploadMedia(blogCover, 'blog-media');
+      const row = await createBlogPost({
+        title: blogTitle,
+        body: blogBody,
+        status: 'published',
+        coverMediaId,
+      });
+      setBlogPosts((items) => [row, ...items]);
+      setBlogTitle('');
+      setBlogBody('');
+      setBlogCover(null);
+    } catch (actionError) {
+      setError(actionError.message);
+    }
+  }
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="brand"><span className="brand-mark"><span /></span><span>FORGE<span>FIT</span></span></div>
+        <nav className="nav">
+          <p className="nav-label">Workspace</p>
+          {navItems.map(([id, label]) => (
+            <button key={id} className={active === id ? 'nav-item active' : 'nav-item'} onClick={() => setActive(id)}>
+              <Icon name={id}/><span>{label}</span>{id === 'community' && <b>3</b>}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-card">
+          <div className="mini-ring">72%</div>
+          <div><strong>Weekly goal</strong><span>4 of 5 sessions</span></div>
+        </div>
+        <form action="/auth/sign-out" method="post" className="profile">
+          <div className="avatar">
+            {(initialProfile?.display_name || 'Member')
+              .split(' ')
+              .map((part) => part[0])
+              .join('')
+              .slice(0, 2)
+              .toUpperCase()}
+          </div>
+          <div><strong>{initialProfile?.display_name || 'Member'}</strong><span>Performance plan</span></div>
+          <button type="submit" className="profile-signout" aria-label="Sign out"><Icon name="chevron" size={16}/></button>
+        </form>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <button className="mobile-brand"><span className="brand-mark"><span /></span>FORGEFIT</button>
+          <div className="top-actions">
+            <button className="icon-button" aria-label="Calendar"><Icon name="calendar"/></button>
+            <button className="icon-button notification" aria-label="Notifications"><Icon name="bell"/></button>
+            <button className="add-button" onClick={() => setShowNew(true)}><Icon name="plus" size={18}/>New plan</button>
+          </div>
+        </header>
+
+        <div className="content">
+          {error && <div className="dashboard-error">{error}</div>}
+          {active === 'overview' && (
+            <>
+              <section className="hero">
+                <div>
+                  <p className="eyebrow">Sunday · December 27</p>
+                  <h1>Build the body.<br/><span>Own the day.</span></h1>
+                  <p className="hero-copy">Your training, nutrition, and momentum—all in one focused workspace.</p>
+                </div>
+                <div className="hero-score">
+                  <div className="score-ring"><span>84</span><small>READINESS</small></div>
+                  <div><strong>Ready to train</strong><p>Sleep and recovery are trending up.</p></div>
+                </div>
+              </section>
+
+              <section className="metrics">
+                <article><div className="metric-icon red"><Icon name="fire"/></div><div><p>Calories burned</p><strong>2,840</strong><span><b>+12%</b> this week</span></div></article>
+                <article><div className="metric-icon"><Icon name="clock"/></div><div><p>Training time</p><strong>4h 32m</strong><span><b>+38m</b> this week</span></div></article>
+                <article><div className="metric-icon"><Icon name="target"/></div><div><p>Weekly sessions</p><strong>{completed}/5</strong><span>1 session left</span></div></article>
+              </section>
+
+              <div className="dashboard-grid">
+                <section className="panel activity-panel">
+                  <div className="panel-head"><div><p className="eyebrow">This week</p><h2>Training activity</h2></div><button className="text-button">View report <Icon name="arrow" size={16}/></button></div>
+                  <div className="chart">
+                    {[52, 76, 43, 88, 62, 38, 70].map((h, i) => <div className="bar-wrap" key={i}><div className={`bar ${i === 3 ? 'hot' : ''}`} style={{height:`${h}%`}}><span>{i === 3 ? '88' : ''}</span></div><small>{['M','T','W','T','F','S','S'][i]}</small></div>)}
+                  </div>
+                </section>
+
+                <section className="panel today-panel">
+                  <div className="panel-head"><div><p className="eyebrow">Up next</p><h2>Today&apos;s plan</h2></div><span className="status">In 2 hours</span></div>
+                  <div className="workout-feature">
+                    <div className="workout-art"><span>UPPER</span><strong>01</strong></div>
+                    <div><p>Strength · 52 min</p><h3>Upper Power</h3><div className="tags"><span>Chest</span><span>Back</span><span>Arms</span></div></div>
+                  </div>
+                  <button className="primary-button" onClick={() => toggleWorkout(1)}>Start workout <Icon name="arrow" size={17}/></button>
+                </section>
+              </div>
+
+              <section className="panel schedule-panel">
+                <div className="panel-head"><div><p className="eyebrow">Schedule</p><h2>Your week</h2></div><button className="text-button" onClick={() => setActive('workouts')}>All workouts <Icon name="arrow" size={16}/></button></div>
+                <div className="schedule-list">
+                  {workouts.slice(0,3).map((workout, i) => (
+                    <button key={workout.id} className={workout.completed ? 'schedule-item done' : 'schedule-item'} onClick={() => toggleWorkout(workout.id)}>
+                      <span className="day">{i === 0 ? '27' : i === 1 ? '28' : '29'}<small>DEC</small></span>
+                      <span className="schedule-line"/>
+                      <span className="schedule-icon"><Icon name={workout.completed ? 'check' : 'workouts'} /></span>
+                      <span className="schedule-info"><small>{workout.category} · {workout.duration} min</small><strong>{workout.title}</strong></span>
+                      <span className="schedule-status">{workout.completed ? 'Completed' : workout.day}</span>
+                      <Icon name="chevron" size={17}/>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
+
+          {active === 'workouts' && (
+            <section className="page-section">
+              <div className="page-heading"><div><p className="eyebrow">Training library</p><h1>Your workouts</h1><p>Build consistency with a plan designed around your week.</p></div><button className="add-button" onClick={() => setShowNew(true)}><Icon name="plus" size={18}/>Add workout</button></div>
+              <div className="workout-grid">
+                {workouts.map((workout) => <article className="workout-card" key={workout.id}><div className="workout-card-top"><span>{workout.category}</span><button onClick={() => toggleWorkout(workout.id)} className={workout.completed ? 'complete active' : 'complete'}><Icon name="check" size={16}/></button></div><h2>{workout.title}</h2><p><Icon name="clock" size={15}/>{workout.duration} minutes</p><div className="card-footer"><span>{workout.day}</span><button onClick={() => toggleWorkout(workout.id)}>{workout.completed ? 'Done' : 'Mark complete'} <Icon name="arrow" size={15}/></button></div></article>)}
+              </div>
+            </section>
+          )}
+
+          {active === 'nutrition' && (
+            <section className="page-section">
+              <div className="page-heading"><div><p className="eyebrow">Fuel your progress</p><h1>Nutrition plan</h1><p>Simple meals that support the work you put in.</p></div></div>
+              <div className="nutrition-layout">
+                <div className="panel macro-card"><p className="eyebrow">Daily target</p><h2>2,340 kcal</h2><div className="macro-bars"><div><span>Protein</span><b>138g</b><i style={{width:'76%'}}/></div><div><span>Carbs</span><b>242g</b><i style={{width:'68%'}}/></div><div><span>Fats</span><b>72g</b><i style={{width:'58%'}}/></div></div></div>
+                <div className="panel meals-card"><div className="panel-head"><div><p className="eyebrow">Today</p><h2>Meals</h2></div></div><form className="inline-form" onSubmit={addMeal}><input value={mealTitle} onChange={(e)=>setMealTitle(e.target.value)} placeholder="Add a meal..." /><button><Icon name="plus" size={17}/></button></form>{meals.map((meal)=><div className="meal" key={meal.id}><span className="meal-dot"/><div><small>{meal.time}</small><strong>{meal.name}</strong></div><p>{meal.calories} kcal <b>{meal.protein}g protein</b></p></div>)}</div>
+              </div>
+            </section>
+          )}
+
+          {active === 'community' && (
+            <section className="page-section">
+              <div className="page-heading"><div><p className="eyebrow">Momentum together</p><h1>Community</h1><p>Share wins, ask questions, and keep moving.</p></div></div>
+              <div className="community-layout"><div className="panel feed"><form className="post-form" onSubmit={addPost}><div className="avatar">JL</div><div className="post-form-fields"><input value={postText} onChange={(e)=>setPostText(e.target.value)} placeholder="Share a win or ask the community..." /><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setForumMedia(event.target.files?.[0] || null)} /></div><button>Post</button></form>{posts.map((post)=><article className="post" key={post.id}><div className="avatar small">{post.author.split(' ').map(n=>n[0]).join('')}</div><div><div className="post-head"><strong>{post.author}</strong><span>{post.time}</span></div><p>{post.body}</p><button>♥ {post.likes} likes</button></div></article>)}</div><aside className="panel challenge"><p className="eyebrow">Weekly challenge</p><h2>5K strong</h2><p>Complete three runs this week and earn the redline badge.</p><div className="challenge-progress"><i style={{width:'66%'}}/></div><span>2 of 3 runs complete</span></aside></div>
+            </section>
+          )}
+
+          {active === 'blog' && (
+            <section className="page-section">
+              <div className="page-heading">
+                <div><p className="eyebrow">Stories and guidance</p><h1>Fitness blog</h1><p>Publish training, nutrition, and recovery articles.</p></div>
+              </div>
+              <div className="community-layout">
+                <div className="panel feed">
+                  <form className="blog-form" onSubmit={addBlogPost}>
+                    <label>Article title<input value={blogTitle} onChange={(event) => setBlogTitle(event.target.value)} required /></label>
+                    <label>Article body<textarea value={blogBody} onChange={(event) => setBlogBody(event.target.value)} required /></label>
+                    <label>Cover image<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setBlogCover(event.target.files?.[0] || null)} /></label>
+                    <button className="primary-button">Publish article <Icon name="arrow" size={17}/></button>
+                  </form>
+                  {blogPosts.map((post) => (
+                    <article className="post" key={post.id}>
+                      <div className="post-head"><strong>{post.title}</strong><span>{new Date(post.published_at || post.created_at).toLocaleDateString()}</span></div>
+                      <p>{post.excerpt || post.body}</p>
+                    </article>
+                  ))}
+                </div>
+                <aside className="panel challenge">
+                  <p className="eyebrow">Publishing rules</p>
+                  <h2>Keep it useful</h2>
+                  <p>Articles are public after publishing. Uploaded media is stored in Supabase Objects and is validated by type and size.</p>
+                </aside>
+              </div>
+            </section>
+          )}
+        </div>
+      </main>
+
+      {showNew && <div className="modal-backdrop" onMouseDown={() => setShowNew(false)}><div className="modal" onMouseDown={(e)=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">Plan a session</p><h2>Add a workout</h2></div><button onClick={()=>setShowNew(false)}>×</button></div><form onSubmit={addWorkout}><label>Workout name<input value={workoutTitle} onChange={(e)=>setWorkoutTitle(e.target.value)} placeholder="e.g. Lower body strength" autoFocus/></label><label>Focus<select value={workoutCategory} onChange={(e)=>setWorkoutCategory(e.target.value)}><option>Strength</option><option>Cardio</option><option>Mobility</option><option>Recovery</option></select></label><button className="primary-button">Create workout <Icon name="arrow" size={17}/></button></form></div></div>}
+    </div>
+  );
+}

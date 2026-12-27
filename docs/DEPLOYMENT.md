@@ -1,0 +1,45 @@
+# Deployment
+
+## Supabase setup
+
+1. Create a Supabase project.
+2. Run `supabase/migrations/20261227000000_initial_schema.sql` in the Supabase SQL Editor.
+3. In Authentication settings, enable Email/Password.
+4. Set the Site URL and redirect URL to your deployed domain plus `/auth/callback`.
+5. Create a Resend domain and verify DNS.
+
+## Vercel
+
+Vercel is the simplest deployment target:
+
+1. Import the repository.
+2. Set all variables from `env.example`.
+3. Set `NEXT_PUBLIC_APP_URL` to the production domain.
+4. Deploy.
+5. Confirm `/api/health`.
+6. Configure the QStash destination with the production domain.
+
+The Node.js runtime is used by the Supabase admin, Resend, and QStash routes.
+
+## Cloudflare
+
+Cloudflare is supported as an alternative through OpenNext. Before deploying to Cloudflare:
+
+1. Add the OpenNext Cloudflare adapter.
+2. Configure a Cloudflare binding for Node compatibility where required.
+3. Set the same environment variables in Cloudflare.
+4. Run an OpenNext build and preview.
+5. Confirm that Supabase, QStash signature verification, Sentry, and Resend work in the preview.
+
+Do not choose Cloudflare until this adapter validation passes. Vercel is the lower-risk initial deployment.
+
+## Required production checks
+
+- Never expose `SUPABASE_SERVICE_ROLE_KEY`, `SENTRY_AUTH_TOKEN`, `RESEND_API_KEY`, `QSTASH_TOKEN`, or Upstash tokens to browser variables.
+- Use a production Resend domain rather than the onboarding sender.
+- Configure Sentry source map upload using `SENTRY_AUTH_TOKEN`.
+- Configure PostHog privacy settings and retention.
+- Set QStash current and next signing keys.
+- Verify the health endpoint after deployment.
+- Run database migrations before deploying application code.
+- Back up Supabase and test restore procedures.

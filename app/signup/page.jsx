@@ -1,0 +1,56 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { createClient } from '../../lib/supabase/client';
+
+export default function SignupPage() {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    setLoading(true);
+    const supabase = createClient();
+    const { error: signUpError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { display_name: name },
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+    setLoading(false);
+    if (signUpError) {
+      setError(signUpError.message);
+      return;
+    }
+    setMessage('Check your email to confirm your account.');
+  }
+
+  return (
+    <main className="auth-page">
+      <section className="auth-panel">
+        <div className="brand"><span className="brand-mark"><span /></span><span>FORGE<span>FIT</span></span></div>
+        <p className="eyebrow">Start your plan</p>
+        <h1>Create account</h1>
+        <p>Use email and password. OAuth can be enabled later without changing the data model.</p>
+        <form onSubmit={handleSubmit} className="auth-form">
+          <label>Name<input value={name} onChange={(event) => setName(event.target.value)} required autoComplete="name" /></label>
+          <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" /></label>
+          <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} autoComplete="new-password" /></label>
+          {error && <div className="auth-error">{error}</div>}
+          {message && <div className="auth-success">{message}</div>}
+          <button className="primary-button" disabled={loading}>{loading ? 'Creating account...' : 'Create account'}</button>
+        </form>
+        <span className="auth-switch">Already a member? <Link href="/login">Sign in</Link></span>
+      </section>
+    </main>
+  );
+}

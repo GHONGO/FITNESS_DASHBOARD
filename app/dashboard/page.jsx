@@ -1,0 +1,51 @@
+import { redirect } from 'next/navigation';
+import FitnessDashboard from '../../components/FitnessDashboard';
+import { createClient } from '../../lib/supabase/server';
+
+export default async function DashboardPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) redirect('/login');
+
+  const [profileResult, workoutsResult, mealsResult, forumResult, blogResult] =
+    await Promise.all([
+      supabase.from('profiles').select('*').eq('id', user.id).single(),
+      supabase
+        .from('workout_sessions')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(50),
+      supabase
+        .from('meal_logs')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('logged_at', { ascending: false })
+        .limit(50),
+      supabase
+        .from('forum_posts')
+        .select('*, profiles!forum_posts_author_id_fkey(display_name, avatar_url)')
+        .eq('status', 'published')
+        .order('created_at', { ascending: false })
+        .limit(30),
+      supabase
+        .from('blog_posts')
+        .select('*, profiles!blog_posts_author_id_fkey(display_name, avatar_url)')
+        .eq('status', 'published')
+        .order('published_at', { ascending: false })
+        .limit(20),
+    ]);
+
+  return (
+    <FitnessDashboard
+      initialProfile={profileResult.data}
+      initialWorkouts={workoutsResult.data || []}
+      initialMeals={mealsResult.data || []}
+      initialForumPosts={forumResult.data || []}
+      initialBlogPosts={blogResult.data || []}
+    />
+  );
+}
