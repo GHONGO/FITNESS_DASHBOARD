@@ -34,6 +34,14 @@ export default function LoginPage() {
   return (
     <main className="auth-page">
       <section className="auth-panel">
+        <button
+          type="button"
+          className="auth-close"
+          onClick={() => router.push('/')}
+          aria-label="Close sign-in and return to the home page"
+        >
+          ×
+        </button>
         <div className="brand"><span className="brand-mark"><span /></span><span>FORGE<span>FIT</span></span></div>
         <p className="eyebrow">Member access</p>
         <h1>Welcome back</h1>

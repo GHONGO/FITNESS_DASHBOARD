@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createClient } from '../../lib/supabase/client';
 import OAuthButtons from '../../components/OAuthButtons';
 
 export default function SignupPage() {
+  const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,6 +40,14 @@ export default function SignupPage() {
   return (
     <main className="auth-page">
       <section className="auth-panel">
+        <button
+          type="button"
+          className="auth-close"
+          onClick={() => router.push('/')}
+          aria-label="Close account creation and return to the home page"
+        >
+          ×
+        </button>
         <div className="brand"><span className="brand-mark"><span /></span><span>FORGE<span>FIT</span></span></div>
         <p className="eyebrow">Start your plan</p>
         <h1>Create account</h1>
