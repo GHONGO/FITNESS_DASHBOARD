@@ -23,9 +23,7 @@ export default function ScrollReveal({
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          element.classList.add('is-visible');
-          observer.unobserve(element);
+          element.classList.toggle('is-visible', entry.isIntersecting);
         });
       },
       {
