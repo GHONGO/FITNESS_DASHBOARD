@@ -6,7 +6,7 @@ export default function ScrollReveal({
   children,
   as = 'div',
   className = '',
-  threshold = 0.16,
+  threshold = 0.08,
   ...props
 }) {
   const elementRef = useRef(null);
@@ -28,7 +28,10 @@ export default function ScrollReveal({
           observer.unobserve(element);
         });
       },
-      { threshold }
+      {
+        threshold,
+        rootMargin: '0px 0px -10% 0px',
+      }
     );
 
     observer.observe(element);

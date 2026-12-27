@@ -36,7 +36,7 @@ export default function HomePage() {
             alt="Modern gym equipment ready for a workout"
             fill
             priority
-            sizes="(max-width: 800px) 100vw, 420px"
+            sizes="(max-width: 800px) 100vw, 50vw"
           />
           <div className="landing-media-overlay">
             <span>84</span>
