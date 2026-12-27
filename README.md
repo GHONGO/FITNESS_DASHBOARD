@@ -1,149 +1,117 @@
-# ForgeFit
+# ForgeFit 🏋️‍♂️
 
-ForgeFit is a single-project Next.js fitness dashboard with Supabase Postgres, email/password authentication, Supabase Object Storage, Resend email, Upstash Redis/QStash, Sentry, and PostHog.
+**A focused fitness workspace built to turn intention into momentum.**
 
-## Current capabilities
+ForgeFit brings training, nutrition, community, and fitness guidance together in one bold red-and-black experience. It is designed for people who want a clear daily plan instead of scattered trackers, notes, and social feeds.
 
-- Protected dashboard with overview, workouts, nutrition, community, and blog views
+## 💪 What ForgeFit helps you do
+
+- **Plan workouts** — create sessions, choose a focus, schedule training, and mark work complete.
+- **Track nutrition** — log meals and keep calories and protein visible throughout the day.
+- **Stay connected** — share progress, ask questions, and follow community activity.
+- **Publish fitness guidance** — create and read blog articles for training, nutrition, and recovery.
+- **Keep momentum visible** — review weekly activity, readiness, and upcoming sessions at a glance.
+- **Receive live updates** — new forum activity and notifications appear without refreshing the page.
+
+## ✨ The ForgeFit experience
+
+### A dashboard made for daily action
+
+The dashboard puts the next workout, weekly activity, completed sessions, and nutrition logging in a single focused workspace.
+
+### Community without the noise
+
+Community posts and live updates stay alongside the fitness plan, so progress and support remain connected to the work.
+
+### A publishing home for useful guidance
+
+The public blog is built for fitness articles, with SEO-ready article pages, social cards, and structured data.
+
+### Responsive from phone to desktop
+
+ForgeFit adapts to compact phones, tablets, laptops, and large desktop screens. The sign-in experience remains compact on small devices, and the dashboard switches to a mobile navigation bar.
+
+### Built for a serious product
+
+Behind the polished interface, ForgeFit uses:
+
+- Supabase Postgres and Row Level Security
 - Supabase email/password authentication
-- Google and Apple OAuth buttons through Supabase Auth
-- Server-side workout, meal, forum, and blog mutations
-- Postgres RLS and role-aware database policies
-- Signed media uploads to Supabase Objects
-- Resend weekly-summary background job through QStash
-- Upstash Redis mutation/upload rate limiting
-- Sentry errors/tracing and PostHog analytics
-- Health endpoint for deployment checks
-- Public SEO landing page and fitness blog
-- Gym-equipment hero image with red/black overlays
-- On-scroll reveal transitions and interactive link hover effects
-- OpenGraph banner, Twitter cards, sitemap, robots, manifest, and structured data
-- Responsive red/black interface
-- Supabase Realtime forum feed and notifications
+- Google and Apple OAuth-ready sign-in buttons
+- Supabase Object Storage for media
+- Supabase Realtime for forum and notification updates
+- Upstash Redis rate limiting
+- QStash background jobs
+- Resend email
+- Sentry and PostHog observability
+- SEO metadata, sitemap, robots, and OpenGraph artwork
 
-## Project phases
+> Google and Apple provider credentials are not yet configured in Supabase. The application flow is ready, but provider setup must be completed in the Supabase dashboard.
 
-### Phase 1: Production foundation
+## 🧭 Current product status
 
-Complete:
+ForgeFit currently delivers:
 
-- Supabase Auth with email/password
-- Postgres schema and RLS
-- protected server routes and Server Actions
-- input validation and rate limiting
-- secure headers and secret isolation
+- Public marketing landing page
+- Public fitness blog and article pages
+- Email/password sign-in and account creation
+- Protected member dashboard
+- Workout creation and completion
+- Meal logging
+- Forum publishing
+- Blog publishing with cover media
+- Live forum feed and notification updates
+- Signed blog/forum image uploads
+- Weekly summary job through QStash and Resend
+- SEO, social sharing, and crawler discovery
 
-### Phase 2: Core fitness workflows
+The database also contains foundations for diet plans, workout exercises, recipes, coach/client relationships, moderation, notifications, and audit records. Their complete product interfaces are still future work.
 
-Complete:
+## 🚀 What is next
 
-- user-owned workout sessions
-- workout completion tracking
-- meal logging
-- profile and coach/client relationships
-- diet plans and exercise records in the schema
+- Configure Google and Apple OAuth providers in Supabase
+- Add private chat, presence, and typing indicators
+- Complete diet plan and exercise workflows
+- Add recipe publishing and discovery
+- Add coach/client management
+- Add notification preferences and in-app notification actions
+- Add moderation and administration screens
+- Validate Cloudflare/OpenNext deployment
 
-### Phase 3: Community and media
+## 🔐 Trust and security
 
-Complete:
+ForgeFit is designed around server-side authorization and database-level security:
 
-- forum posts and reactions
-- published blog posts
-- media asset records
-- signed Supabase Object uploads
-- moderation-aware RLS
+- Row Level Security protects application tables
+- Server Actions re-check the authenticated user
+- Mutations are validated with Zod
+- Uploads are signed and rate-limited
+- Provider secrets remain in Supabase
+- QStash jobs verify their signatures
+- Sensitive service-role keys remain server-only
 
-### Phase 4: Advanced operations
+## 📚 Documentation
 
-Complete:
+- [Developer guide](docs/DEVELOPER_GUIDE.md) — feature-to-code map and extension workflow
+- [Architecture](docs/ARCHITECTURE.md) — runtime, database, security, and realtime design
+- [Deployment](docs/DEPLOYMENT.md) — Vercel, Cloudflare, Supabase, and production checks
+- [Google and Apple OAuth](docs/OAUTH.md) — provider setup and verification
 
-- QStash scheduled weekly summaries
-- Resend email delivery
-- Sentry server/browser/edge observability
-- PostHog product analytics
-- health endpoint
-- deployment documentation
-
-Realtime is intentionally not enabled yet. See [Architecture](docs/ARCHITECTURE.md) for the decision points.
-
-## Local setup
-
-1. Install dependencies:
+## 🛠️ Run locally
 
 ```bash
 npm install
-```
-
-2. Copy environment variables:
-
-```bash
 copy env.example .env.local
-```
-
-3. Create a Supabase project and run:
-
-```text
-supabase/migrations/20261227000000_initial_schema.sql
-```
-
-in the Supabase SQL Editor.
-
-4. Enable Email/Password authentication in Supabase.
-
-5. Start the app:
-
-```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Create the Supabase project, run the initial migration, enable email/password authentication, and fill in the environment variables from `env.example`.
 
-## Environment
-
-Use `env.example` as the complete variable reference.
-
-Never expose server-only variables through `NEXT_PUBLIC_*`:
-
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `RESEND_API_KEY`
-- `QSTASH_TOKEN`
-- `QSTASH_CURRENT_SIGNING_KEY`
-- `QSTASH_NEXT_SIGNING_KEY`
-- `UPSTASH_REDIS_REST_TOKEN`
-- `SENTRY_AUTH_TOKEN`
-
-## Main paths
-
-- `app/dashboard/page.jsx` - protected server data loading
-- `app/page.jsx` - public SEO landing page
-- `components/ScrollReveal.jsx` - accessible on-scroll reveal motion
-- `app/blog/page.jsx` - public fitness blog index
-- `app/blog/[slug]/page.jsx` - public article and Article structured data
-- `app/opengraph-image.jsx` - generated 1200×630 social banner
-- `app/sitemap.js` / `app/robots.js` - crawler discovery and indexing rules
-- `components/FitnessDashboard.jsx` - interactive dashboard
-- `components/OAuthButtons.jsx` - Google and Apple sign-in
-- `app/actions.js` - validated server mutations
-- `app/api/uploads/sign/route.js` - signed media upload authorization
-- `app/api/jobs/weekly-summary/route.js` - verified QStash job
-- `supabase/migrations/20261227000000_initial_schema.sql` - database and RLS
-- `docs/ARCHITECTURE.md` - system design and security
-- `docs/DEVELOPER_GUIDE.md` - feature and code-location guide
-- `docs/OAUTH.md` - Google and Apple provider setup
-- `docs/DEPLOYMENT.md` - Vercel/Cloudflare setup
-
-## Validation
+## ✅ Quality checks
 
 ```bash
 npm run build
+npm audit --audit-level=high
 ```
 
-The production build is the minimum validation. Before production:
-
-- run the migration in a staging Supabase project
-- test email/password signup and confirmation
-- test signed media uploads
-- test QStash signature verification
-- verify Sentry and PostHog events
-- verify `/api/health`
-- verify `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, and `/opengraph-image`
+The project has completed production build validation and reports no known high-severity npm vulnerabilities at the time of this README update.

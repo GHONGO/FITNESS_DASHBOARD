@@ -9,6 +9,7 @@ ForgeFit is a single Next.js application with:
 - Next.js App Router
 - React Server Components and Client Components
 - Supabase Auth for email/password authentication
+- Google and Apple OAuth-ready sign-in through Supabase Auth
 - Supabase Postgres for application data
 - Row Level Security (RLS) for database authorization
 - Supabase Object Storage for media
@@ -100,7 +101,7 @@ The dashboard, login, signup, and authentication routes are marked noindex.
 1. Creates a cookie-aware Supabase client.
 2. Reads the authenticated user.
 3. Redirects unauthenticated users to `/login`.
-4. Loads the profile, workouts, meals, forum posts, and blog posts.
+4. Loads the profile, workouts, meals, forum posts, blog posts, and notifications.
 5. Passes the data to `components/FitnessDashboard.jsx`.
 
 The server page does not trust browser state for authorization. Supabase Auth and RLS remain the source of truth.
@@ -182,9 +183,12 @@ See `docs/OAUTH.md` for provider setup.
 
 Unauthenticated requests receive a redirect to `/login` with a `next` parameter.
 
-### OAuth readiness
+### OAuth configuration status
 
-OAuth is not enabled. Supabase Auth already supports it, and the database model is provider-independent. OAuth can be added later by enabling a provider and adding a provider sign-in button. No database schema rewrite is required.
+Google and Apple buttons are implemented, but provider credentials are not
+configured in this repository or environment. The application flow is ready;
+the provider secrets and callback settings must be added in Supabase.
+No database schema rewrite is required.
 
 ## 5. Database model
 
@@ -302,7 +306,9 @@ The database stores metadata. Supabase Objects stores the binary file.
 
 - Actor, action, entity type/id, metadata, IP address, and user agent
 
-The audit table is intended to be append-only. Add database policies or triggers before allowing administrative deletion.
+The audit table currently stores audit records, but append-only enforcement
+is not yet implemented. Add database policies or triggers before allowing
+administrative deletion.
 
 ## 6. Row Level Security
 
@@ -478,11 +484,12 @@ Use this sequence:
 
 Do not add a browser Supabase service-role key. Do not rely on UI checks instead of RLS.
 
-## 12. Realtime decision
+## 12. Realtime expansion
 
-Realtime is intentionally deferred.
+The current realtime surface is forum feed updates and user notifications.
+It uses Supabase Realtime and does not use Socket.IO.
 
-Before enabling it, decide:
+Before expanding it to chat, presence, or typing indicators, decide:
 
 - Is the feature chat, presence, typing, feed updates, or notifications?
 - Is Supabase Realtime sufficient, or is a dedicated provider needed?
@@ -491,7 +498,9 @@ Before enabling it, decide:
 - How are reconnects, ordering, and duplicate events handled?
 - Which RLS policies apply to subscriptions?
 
-The recommended first implementation is Supabase Realtime for Postgres-backed chat/feed updates. The database should remain the source of truth.
+The recommended next implementation is private, Postgres-backed chat with
+Supabase Realtime. The database should remain the source of truth. Presence
+and typing indicators should use ephemeral Broadcast channels.
 
 ## 13. Deployment
 

@@ -23,7 +23,8 @@ The Node.js runtime is used by the Supabase admin, Resend, and QStash routes.
 
 ## Cloudflare
 
-Cloudflare is supported as an alternative through OpenNext. Before deploying to Cloudflare:
+Cloudflare is a proposed alternative through OpenNext, but it has not been
+validated in this repository. Before deploying to Cloudflare:
 
 1. Add the OpenNext Cloudflare adapter.
 2. Configure a Cloudflare binding for Node compatibility where required.
@@ -31,13 +32,17 @@ Cloudflare is supported as an alternative through OpenNext. Before deploying to 
 4. Run an OpenNext build and preview.
 5. Confirm that Supabase, QStash signature verification, Sentry, and Resend work in the preview.
 
-Do not choose Cloudflare until this adapter validation passes. Vercel is the lower-risk initial deployment.
+Do not choose Cloudflare until this adapter validation passes. Vercel is the
+lower-risk initial deployment.
 
 ## Required production checks
 
 - Never expose `SUPABASE_SERVICE_ROLE_KEY`, `SENTRY_AUTH_TOKEN`, `RESEND_API_KEY`, `QSTASH_TOKEN`, or Upstash tokens to browser variables.
 - Use a production Resend domain rather than the onboarding sender.
 - Configure Sentry source map upload using `SENTRY_AUTH_TOKEN`.
+- Confirm that Sentry source-map upload is configured in the deployment
+  pipeline; the current Next.js config does not wrap the build with
+  `withSentryConfig`.
 - Configure PostHog privacy settings and retention.
 - Set QStash current and next signing keys.
 - Verify the health endpoint after deployment.

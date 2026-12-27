@@ -32,15 +32,16 @@ The initial migration contains:
 - media assets
 - notifications
 - background jobs
-- append-only audit logs
+- audit log records (append-only enforcement pending)
 
 Postgres full-text search vectors are included for recipes, forum posts, and blog posts. Add a dedicated search service only if query volume or ranking requirements exceed Postgres.
 
 ## Authentication
 
 Email/password authentication is implemented through Supabase Auth.
-Google and Apple OAuth buttons are implemented. Provider credentials remain
-in Supabase and must be configured through the Supabase dashboard.
+Google and Apple OAuth buttons are implemented, but provider credentials
+have not been configured in this repository/environment. They must be added
+through the Supabase dashboard.
 
 Protected routes use the Supabase SSR proxy. Server Actions re-check the authenticated user and apply RLS. The service role is never exposed to browser code.
 
@@ -93,7 +94,8 @@ use Socket.IO. The current realtime surface includes:
 The initial migration adds `forum_posts` and `notifications` to the
 `supabase_realtime` publication. RLS continues to apply to subscriptions.
 
-Before expanding realtime, decide:
+The current realtime implementation is intentionally limited to forum posts
+and notifications. Before expanding it, decide:
 
 - whether chat, presence, typing, or feed updates are required
 - whether Supabase Realtime or a dedicated provider is preferred
