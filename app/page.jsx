@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import Image from 'next/image';
+import ScrollReveal from '../components/ScrollReveal';
 
 export default function HomePage() {
   return (
@@ -28,14 +30,27 @@ export default function HomePage() {
             <Link href="/blog" className="landing-secondary-link">Explore the blog</Link>
           </div>
         </div>
-        <div className="landing-score" aria-label="ForgeFit readiness score">
-          <span>84</span>
-          <small>READINESS</small>
-          <p>One plan. Clear priorities. Daily momentum.</p>
+        <div className="landing-hero-media" aria-label="Modern gym equipment">
+          <Image
+            src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=85"
+            alt="Modern gym equipment ready for a workout"
+            fill
+            priority
+            sizes="(max-width: 800px) 100vw, 420px"
+          />
+          <div className="landing-media-overlay">
+            <span>84</span>
+            <small>READINESS</small>
+            <p>One plan. Clear priorities. Daily momentum.</p>
+          </div>
         </div>
       </section>
 
-      <section className="landing-features" aria-labelledby="features-heading">
+      <ScrollReveal
+        as="section"
+        className="landing-features"
+        aria-labelledby="features-heading"
+      >
         <div className="landing-section-heading">
           <p className="eyebrow">Everything in one place</p>
           <h2 id="features-heading">A better way to stay on track</h2>
@@ -57,15 +72,15 @@ export default function HomePage() {
             <p>Share progress, join conversations, and publish useful fitness articles.</p>
           </article>
         </div>
-      </section>
+      </ScrollReveal>
 
-      <section className="landing-cta">
+      <ScrollReveal as="section" className="landing-cta">
         <div>
           <p className="eyebrow">Start today</p>
           <h2>Turn intent into a plan.</h2>
         </div>
         <Link href="/signup" className="landing-primary-link">Create a free account</Link>
-      </section>
+      </ScrollReveal>
 
       <footer className="landing-footer">
         <span>© {new Date().getFullYear()} ForgeFit</span>

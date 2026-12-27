@@ -44,6 +44,7 @@ The application is intentionally one repository and one Next.js deployment. The 
 | `app/api/jobs/weekly-summary/route.js` | Verified QStash weekly-summary job |
 | `app/api/jobs/schedule/route.js` | Administrator-only recurring schedule setup |
 | `components/FitnessDashboard.jsx` | Interactive dashboard UI and client-side state |
+| `components/ScrollReveal.jsx` | Accessible on-scroll reveal motion |
 | `lib/supabase/client.js` | Browser Supabase client |
 | `lib/supabase/server.js` | Cookie-aware server Supabase client |
 | `lib/supabase/admin.js` | Server-only service-role client |
@@ -71,6 +72,11 @@ The application is intentionally one repository and one Next.js deployment. The 
 
 The root route is a public landing page. It contains a descriptive H1, feature
 content, links to the blog and account flows, and public metadata.
+
+The landing hero uses a Next.js optimized Unsplash gym-equipment image with a
+red/black readiness overlay. The feature and CTA sections use
+`components/ScrollReveal.jsx` for IntersectionObserver transitions. Reduced
+motion preferences are respected.
 
 The public blog routes load only `published` blog rows. Article pages add
 `Article` JSON-LD, canonical URLs, OpenGraph article metadata, and Twitter cards.

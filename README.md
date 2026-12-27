@@ -15,6 +15,8 @@ ForgeFit is a single-project Next.js fitness dashboard with Supabase Postgres, e
 - Sentry errors/tracing and PostHog analytics
 - Health endpoint for deployment checks
 - Public SEO landing page and fitness blog
+- Gym-equipment hero image with red/black overlays
+- On-scroll reveal transitions and interactive link hover effects
 - OpenGraph banner, Twitter cards, sitemap, robots, manifest, and structured data
 - Responsive red/black interface
 - Supabase Realtime forum feed and notifications
@@ -114,6 +116,7 @@ Never expose server-only variables through `NEXT_PUBLIC_*`:
 
 - `app/dashboard/page.jsx` - protected server data loading
 - `app/page.jsx` - public SEO landing page
+- `components/ScrollReveal.jsx` - accessible on-scroll reveal motion
 - `app/blog/page.jsx` - public fitness blog index
 - `app/blog/[slug]/page.jsx` - public article and Article structured data
 - `app/opengraph-image.jsx` - generated 1200×630 social banner
