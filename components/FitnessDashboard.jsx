@@ -91,6 +91,8 @@ export default function FitnessDashboard({
   const [workoutTitle, setWorkoutTitle] = useState('');
   const [workoutCategory, setWorkoutCategory] = useState('Strength');
   const [mealTitle, setMealTitle] = useState('');
+  const [mealCalories, setMealCalories] = useState('');
+  const [mealProtein, setMealProtein] = useState('');
   const [postText, setPostText] = useState('');
   const [forumMedia, setForumMedia] = useState(null);
   const [blogTitle, setBlogTitle] = useState('');
@@ -180,12 +182,18 @@ export default function FitnessDashboard({
 
   async function addMeal(event) {
     event.preventDefault();
-    if (!mealTitle.trim()) return;
+    if (!mealTitle.trim() || mealCalories === '' || mealProtein === '') return;
     setError('');
     try {
-      const row = await createMeal({ name: mealTitle, calories: 520, proteinGrams: 38 });
+      const row = await createMeal({
+        name: mealTitle,
+        calories: Number(mealCalories),
+        proteinGrams: Number(mealProtein),
+      });
       setMeals((items) => [normalizeMeal(row), ...items]);
       setMealTitle('');
+      setMealCalories('');
+      setMealProtein('');
     } catch (actionError) {
       setError(actionError.message);
     }
@@ -443,7 +451,12 @@ export default function FitnessDashboard({
               <div className="page-heading"><div><p className="eyebrow">Fuel your progress</p><h1>Nutrition plan</h1><p>Simple meals that support the work you put in.</p></div></div>
               <div className="nutrition-layout">
                 <div className="panel macro-card"><p className="eyebrow">Daily target</p><h2>2,340 kcal</h2><div className="macro-bars"><div><span>Protein</span><b>138g</b><i style={{width:'76%'}}/></div><div><span>Carbs</span><b>242g</b><i style={{width:'68%'}}/></div><div><span>Fats</span><b>72g</b><i style={{width:'58%'}}/></div></div></div>
-                <div className="panel meals-card"><div className="panel-head"><div><p className="eyebrow">Today</p><h2>Meals</h2></div></div><form className="inline-form" onSubmit={addMeal}><input value={mealTitle} onChange={(e)=>setMealTitle(e.target.value)} placeholder="Add a meal..." /><button><Icon name="plus" size={17}/></button></form>{meals.map((meal)=><div className="meal" key={meal.id}><span className="meal-dot"/><div><small>{meal.time}</small><strong>{meal.name}</strong></div><p>{meal.calories} kcal <b>{meal.protein}g protein</b></p></div>)}</div>
+                <div className="panel meals-card"><div className="panel-head"><div><p className="eyebrow">Today</p><h2>Meals</h2></div></div><form className="inline-form" onSubmit={addMeal} style={{ flexWrap: 'wrap', gap: 8 }}>
+                  <input value={mealTitle} onChange={(e) => setMealTitle(e.target.value)} placeholder="Add a meal..." aria-label="Meal name" minLength={2} maxLength={120} required style={{ flexBasis: '100%', borderRadius: 6 }} />
+                  <input type="number" value={mealCalories} onChange={(e) => setMealCalories(e.target.value)} placeholder="Calories (kcal)" aria-label="Calories" min="0" max="5000" step="1" required style={{ width: 0, minWidth: 0, borderRadius: 6 }} />
+                  <input type="number" value={mealProtein} onChange={(e) => setMealProtein(e.target.value)} placeholder="Protein (g)" aria-label="Protein in grams" min="0" max="500" step="1" required style={{ width: 0, minWidth: 0, borderRadius: 6 }} />
+                  <button aria-label="Add meal" style={{ borderRadius: 6 }}><Icon name="plus" size={17}/></button>
+                </form>{meals.map((meal)=><div className="meal" key={meal.id}><span className="meal-dot"/><div><small>{meal.time}</small><strong>{meal.name}</strong></div><p>{meal.calories} kcal <b>{meal.protein}g protein</b></p></div>)}</div>
               </div>
             </section>
           )}
