@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { createClient } from '../lib/supabase/client';
 import { getSafeNextPath } from '../lib/auth';
+import { getAppOrigin } from '../lib/app-url';
 
 function GoogleIcon() {
   return (
@@ -34,7 +35,9 @@ export default function OAuthButtons({ onError }) {
       const supabase = createClient();
       const requestedNext = new URLSearchParams(window.location.search).get('next');
       const next = getSafeNextPath(requestedNext);
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+      const appOrigin = getAppOrigin();
+      if (!appOrigin) throw new Error('Application URL is not configured');
+      const redirectTo = `${appOrigin}/auth/callback?next=${encodeURIComponent(next)}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {

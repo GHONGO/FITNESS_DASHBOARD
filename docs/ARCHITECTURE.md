@@ -75,6 +75,10 @@ QStash invokes `/api/jobs/weekly-summary`. The route verifies the QStash signatu
 4. Marks the job completed or failed.
 
 Use `/api/jobs/schedule` as an administrator-only endpoint to create the recurring Monday schedule.
+`QSTASH_URL` is optional and is not required by the current SDK implementation.
+The required variables are `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, and
+`QSTASH_NEXT_SIGNING_KEY`, plus `NEXT_PUBLIC_APP_URL` so QStash knows the public
+job destination.
 
 ## Observability
 

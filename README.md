@@ -47,6 +47,8 @@ Behind the polished interface, ForgeFit uses:
 - SEO metadata, sitemap, robots, and OpenGraph artwork
 
 > Google is configured in Supabase. Apple sign-in is intentionally shown as "Coming soon" until Apple provider credentials are configured.
+>
+> Set `NEXT_PUBLIC_APP_URL` to the public Vercel origin in Vercel. This prevents Google OAuth callbacks from returning to `localhost`.
 
 ## 🧭 Current product status
 

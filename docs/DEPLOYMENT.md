@@ -4,9 +4,17 @@
 
 1. Create a Supabase project.
 2. Run `supabase/migrations/20261227000000_initial_schema.sql` in the Supabase SQL Editor.
+   If `/api/health` returns `PGRST205`, the migration is not applied or
+   Supabase project/table caching has not been refreshed.
 3. In Authentication settings, enable Email/Password.
-4. Set the Site URL and redirect URL to your deployed domain plus `/auth/callback`.
-5. Create a Resend domain and verify DNS.
+4. Set the Site URL to the deployed domain, for example
+   `https://fitnessdashboard-ruddy.vercel.app`.
+5. Add redirect allow-list entries for:
+   - `http://localhost:3000/**`
+   - `https://fitnessdashboard-ruddy.vercel.app/**`
+6. Configure Google with the Supabase Auth callback URL:
+   `https://<project-ref>.supabase.co/auth/v1/callback`
+7. Create a Resend domain and verify its DNS records.
 
 ## Vercel
 
@@ -15,6 +23,8 @@ Vercel is the simplest deployment target:
 1. Import the repository.
 2. Set all variables from `env.example`.
 3. Set `NEXT_PUBLIC_APP_URL` to the production domain.
+4. Set the exact production origin only, for example:
+   `https://fitnessdashboard-ruddy.vercel.app`
 4. Deploy.
 5. Confirm `/api/health`.
 6. Configure the QStash destination with the production domain.

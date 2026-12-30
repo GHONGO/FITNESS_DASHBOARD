@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createClient } from '../../lib/supabase/client';
 import OAuthButtons from '../../components/OAuthButtons';
+import { useEffect } from 'react';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -12,6 +13,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const callbackError = params.get('description') || params.get('error');
+    if (callbackError) setError(callbackError);
+  }, []);
 
   async function handleSubmit(event) {
     event.preventDefault();

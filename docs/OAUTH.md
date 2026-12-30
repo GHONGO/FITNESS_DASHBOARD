@@ -76,6 +76,23 @@ For each provider:
 7. Sign out and repeat sign-in.
 8. Test account linking where email/password and OAuth share an email.
 
+## Production redirect settings
+
+Set `NEXT_PUBLIC_APP_URL=https://fitnessdashboard-ruddy.vercel.app` in
+Vercel production environment variables.
+
+In Supabase Authentication settings:
+
+1. Set the Site URL to `https://fitnessdashboard-ruddy.vercel.app`.
+2. Add `http://localhost:3000/**` for local development.
+3. Add `https://fitnessdashboard-ruddy.vercel.app/**` for production.
+4. In Google Cloud, retain the Supabase callback URL as the authorized redirect
+   URI. The Google Cloud redirect URI is the Supabase callback, not the Vercel app URL.
+
+Do not set `NEXT_PUBLIC_APP_URL` to `localhost` in Vercel. Set it to the exact
+public Vercel origin. The OAuth callback uses that configured origin to avoid
+returning to a local address.
+
 ## Security
 
 - Provider secrets remain in Supabase.
