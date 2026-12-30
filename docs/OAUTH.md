@@ -90,8 +90,9 @@ In Supabase Authentication settings:
    URI. The Google Cloud redirect URI is the Supabase callback, not the Vercel app URL.
 
 Do not set `NEXT_PUBLIC_APP_URL` to `localhost` in Vercel. Set it to the exact
-public Vercel origin. The OAuth callback uses that configured origin to avoid
-returning to a local address.
+public Vercel origin. The callback and redirect logic prefer a configured
+production origin and ignore a configured localhost origin for production
+requests. Supabase itself must also have the production URL allow-listed.
 
 ## Security
 

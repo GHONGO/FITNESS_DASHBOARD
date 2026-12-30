@@ -4,8 +4,9 @@
 
 1. Create a Supabase project.
 2. Run `supabase/migrations/20261227000000_initial_schema.sql` in the Supabase SQL Editor.
-   If `/api/health` returns `PGRST205`, the migration is not applied or
-   Supabase project/table caching has not been refreshed.
+   The migration is idempotent: rerunning it is safe when repairing a partial setup.
+   If `/api/health` returns `PGRST205`, the migration did not complete or
+   the Supabase schema cache has not refreshed.
 3. In Authentication settings, enable Email/Password.
 4. Set the Site URL to the deployed domain, for example
    `https://fitnessdashboard-ruddy.vercel.app`.

@@ -1,14 +1,56 @@
 create extension if not exists pgcrypto;
 
-create type app_role as enum ('member', 'coach', 'moderator', 'admin');
-create type workout_category as enum ('Strength', 'Cardio', 'Mobility', 'Recovery');
-create type meal_type as enum ('Breakfast', 'Lunch', 'Dinner', 'Snack', 'Custom');
-create type media_status as enum ('uploading', 'ready', 'failed');
-create type post_status as enum ('draft', 'published', 'archived', 'removed');
-create type job_status as enum ('queued', 'running', 'completed', 'failed');
-create type relationship_status as enum ('pending', 'active', 'ended');
+do $$
+begin
+  create type app_role as enum ('member', 'coach', 'moderator', 'admin');
+exception
+  when duplicate_object then null;
+end;
+$$;
+do $$
+begin
+  create type workout_category as enum ('Strength', 'Cardio', 'Mobility', 'Recovery');
+exception
+  when duplicate_object then null;
+end;
+$$;
+do $$
+begin
+  create type meal_type as enum ('Breakfast', 'Lunch', 'Dinner', 'Snack', 'Custom');
+exception
+  when duplicate_object then null;
+end;
+$$;
+do $$
+begin
+  create type media_status as enum ('uploading', 'ready', 'failed');
+exception
+  when duplicate_object then null;
+end;
+$$;
+do $$
+begin
+  create type post_status as enum ('draft', 'published', 'archived', 'removed');
+exception
+  when duplicate_object then null;
+end;
+$$;
+do $$
+begin
+  create type job_status as enum ('queued', 'running', 'completed', 'failed');
+exception
+  when duplicate_object then null;
+end;
+$$;
+do $$
+begin
+  create type relationship_status as enum ('pending', 'active', 'ended');
+exception
+  when duplicate_object then null;
+end;
+$$;
 
-create table profiles (
+create table if not exists profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null default 'ForgeFit member',
   avatar_url text,
@@ -22,7 +64,7 @@ create table profiles (
   updated_at timestamptz not null default now()
 );
 
-create table coach_clients (
+create table if not exists coach_clients (
   id uuid primary key default gen_random_uuid(),
   coach_id uuid not null references profiles(id) on delete cascade,
   client_id uuid not null references profiles(id) on delete cascade,
@@ -33,7 +75,7 @@ create table coach_clients (
   unique(coach_id, client_id)
 );
 
-create table workout_sessions (
+create table if not exists workout_sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references profiles(id) on delete cascade,
   title text not null check (char_length(title) between 2 and 120),
@@ -46,7 +88,7 @@ create table workout_sessions (
   updated_at timestamptz not null default now()
 );
 
-create table workout_exercises (
+create table if not exists workout_exercises (
   id uuid primary key default gen_random_uuid(),
   workout_session_id uuid not null references workout_sessions(id) on delete cascade,
   exercise_name text not null check (char_length(exercise_name) between 1 and 120),
@@ -59,7 +101,7 @@ create table workout_exercises (
   created_at timestamptz not null default now()
 );
 
-create table diet_plans (
+create table if not exists diet_plans (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references profiles(id) on delete cascade,
   title text not null check (char_length(title) between 2 and 120),
@@ -70,7 +112,7 @@ create table diet_plans (
   updated_at timestamptz not null default now()
 );
 
-create table diet_plan_meals (
+create table if not exists diet_plan_meals (
   id uuid primary key default gen_random_uuid(),
   diet_plan_id uuid not null references diet_plans(id) on delete cascade,
   meal_name text not null,
@@ -82,7 +124,7 @@ create table diet_plan_meals (
   order_index integer not null default 0
 );
 
-create table meal_logs (
+create table if not exists meal_logs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references profiles(id) on delete cascade,
   name text not null check (char_length(name) between 2 and 120),
@@ -97,7 +139,7 @@ create table meal_logs (
   updated_at timestamptz not null default now()
 );
 
-create table media_assets (
+create table if not exists media_assets (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references profiles(id) on delete cascade,
   storage_bucket text not null,
@@ -110,7 +152,7 @@ create table media_assets (
   unique(storage_bucket, object_path)
 );
 
-create table recipes (
+create table if not exists recipes (
   id uuid primary key default gen_random_uuid(),
   author_id uuid not null references profiles(id) on delete cascade,
   title text not null,
@@ -127,7 +169,7 @@ create table recipes (
   updated_at timestamptz not null default now()
 );
 
-create table recipe_ingredients (
+create table if not exists recipe_ingredients (
   id uuid primary key default gen_random_uuid(),
   recipe_id uuid not null references recipes(id) on delete cascade,
   name text not null,
@@ -136,14 +178,14 @@ create table recipe_ingredients (
   order_index integer not null default 0
 );
 
-create table recipe_steps (
+create table if not exists recipe_steps (
   id uuid primary key default gen_random_uuid(),
   recipe_id uuid not null references recipes(id) on delete cascade,
   instruction text not null,
   order_index integer not null default 0
 );
 
-create table forum_topics (
+create table if not exists forum_topics (
   id uuid primary key default gen_random_uuid(),
   title text not null,
   slug text not null unique,
@@ -152,7 +194,7 @@ create table forum_topics (
   created_at timestamptz not null default now()
 );
 
-create table forum_posts (
+create table if not exists forum_posts (
   id uuid primary key default gen_random_uuid(),
   author_id uuid not null references profiles(id) on delete cascade,
   topic_id uuid references forum_topics(id),
@@ -165,7 +207,7 @@ create table forum_posts (
   updated_at timestamptz not null default now()
 );
 
-create table forum_post_reactions (
+create table if not exists forum_post_reactions (
   id uuid primary key default gen_random_uuid(),
   post_id uuid not null references forum_posts(id) on delete cascade,
   user_id uuid not null references profiles(id) on delete cascade,
@@ -174,7 +216,7 @@ create table forum_post_reactions (
   unique(post_id, user_id, reaction)
 );
 
-create table blog_posts (
+create table if not exists blog_posts (
   id uuid primary key default gen_random_uuid(),
   author_id uuid not null references profiles(id) on delete cascade,
   title text not null check (char_length(title) between 3 and 180),
@@ -191,7 +233,7 @@ create table blog_posts (
   updated_at timestamptz not null default now()
 );
 
-create table notifications (
+create table if not exists notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references profiles(id) on delete cascade,
   type text not null,
@@ -202,7 +244,7 @@ create table notifications (
   created_at timestamptz not null default now()
 );
 
-create table background_jobs (
+create table if not exists background_jobs (
   id uuid primary key default gen_random_uuid(),
   job_type text not null,
   payload jsonb not null default '{}',
@@ -216,7 +258,7 @@ create table background_jobs (
   updated_at timestamptz not null default now()
 );
 
-create table audit_logs (
+create table if not exists audit_logs (
   id uuid primary key default gen_random_uuid(),
   actor_id uuid references profiles(id),
   action text not null,
@@ -228,15 +270,15 @@ create table audit_logs (
   created_at timestamptz not null default now()
 );
 
-create index workout_sessions_user_scheduled_idx on workout_sessions(user_id, scheduled_for);
-create index meal_logs_user_logged_idx on meal_logs(user_id, logged_at desc);
-create index forum_posts_status_created_idx on forum_posts(status, created_at desc);
-create index blog_posts_status_published_idx on blog_posts(status, published_at desc);
-create index blog_posts_search_idx on blog_posts using gin(search_vector);
-create index recipes_search_idx on recipes using gin(search_vector);
-create index forum_posts_search_idx on forum_posts using gin(search_vector);
-create index background_jobs_queue_idx on background_jobs(status, available_at);
-create index audit_logs_actor_created_idx on audit_logs(actor_id, created_at desc);
+create index if not exists workout_sessions_user_scheduled_idx on workout_sessions(user_id, scheduled_for);
+create index if not exists meal_logs_user_logged_idx on meal_logs(user_id, logged_at desc);
+create index if not exists forum_posts_status_created_idx on forum_posts(status, created_at desc);
+create index if not exists blog_posts_status_published_idx on blog_posts(status, published_at desc);
+create index if not exists blog_posts_search_idx on blog_posts using gin(search_vector);
+create index if not exists recipes_search_idx on recipes using gin(search_vector);
+create index if not exists forum_posts_search_idx on forum_posts using gin(search_vector);
+create index if not exists background_jobs_queue_idx on background_jobs(status, available_at);
+create index if not exists audit_logs_actor_created_idx on audit_logs(actor_id, created_at desc);
 
 do $$
 begin
@@ -273,24 +315,34 @@ begin
 end;
 $$;
 
+drop trigger if exists profiles_updated_at on profiles;
 create trigger profiles_updated_at before update on profiles
 for each row execute function set_updated_at();
+drop trigger if exists coach_clients_updated_at on coach_clients;
 create trigger coach_clients_updated_at before update on coach_clients
 for each row execute function set_updated_at();
+drop trigger if exists workout_sessions_updated_at on workout_sessions;
 create trigger workout_sessions_updated_at before update on workout_sessions
 for each row execute function set_updated_at();
+drop trigger if exists diet_plans_updated_at on diet_plans;
 create trigger diet_plans_updated_at before update on diet_plans
 for each row execute function set_updated_at();
+drop trigger if exists meal_logs_updated_at on meal_logs;
 create trigger meal_logs_updated_at before update on meal_logs
 for each row execute function set_updated_at();
+drop trigger if exists media_assets_updated_at on media_assets;
 create trigger media_assets_updated_at before update on media_assets
 for each row execute function set_updated_at();
+drop trigger if exists recipes_updated_at on recipes;
 create trigger recipes_updated_at before update on recipes
 for each row execute function set_updated_at();
+drop trigger if exists forum_posts_updated_at on forum_posts;
 create trigger forum_posts_updated_at before update on forum_posts
 for each row execute function set_updated_at();
+drop trigger if exists blog_posts_updated_at on blog_posts;
 create trigger blog_posts_updated_at before update on blog_posts
 for each row execute function set_updated_at();
+drop trigger if exists background_jobs_updated_at on background_jobs;
 create trigger background_jobs_updated_at before update on background_jobs
 for each row execute function set_updated_at();
 
@@ -352,6 +404,7 @@ begin
 end;
 $$;
 
+drop trigger if exists protect_profile_role on profiles;
 create trigger protect_profile_role before update on profiles
 for each row execute function protect_profile_role();
 
@@ -372,6 +425,7 @@ begin
 end;
 $$;
 
+drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function handle_new_user();
@@ -396,9 +450,29 @@ begin
 end;
 $$;
 
+drop trigger if exists update_forum_like_count on forum_post_reactions;
 create trigger update_forum_like_count
 after insert or delete on forum_post_reactions
 for each row execute function update_forum_like_count();
+
+do $$
+declare
+  policy_record record;
+begin
+  for policy_record in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+  loop
+    execute format(
+      'drop policy if exists %I on %I.%I',
+      policy_record.policyname,
+      policy_record.schemaname,
+      policy_record.tablename
+    );
+  end loop;
+end;
+$$;
 
 alter table profiles enable row level security;
 alter table coach_clients enable row level security;
@@ -563,15 +637,18 @@ on conflict (id) do update set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
+drop policy if exists storage_object_insert on storage.objects;
 create policy storage_object_insert on storage.objects for insert to authenticated
 with check (
   bucket_id in ('avatars', 'blog-media', 'forum-media')
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
+drop policy if exists storage_object_select on storage.objects;
 create policy storage_object_select on storage.objects for select to anon, authenticated
 using (bucket_id in ('avatars', 'blog-media', 'forum-media'));
 
+drop policy if exists storage_object_update on storage.objects;
 create policy storage_object_update on storage.objects for update to authenticated
 using (
   bucket_id in ('avatars', 'blog-media', 'forum-media')
@@ -582,6 +659,7 @@ with check (
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
+drop policy if exists storage_object_delete on storage.objects;
 create policy storage_object_delete on storage.objects for delete to authenticated
 using (
   bucket_id in ('avatars', 'blog-media', 'forum-media')

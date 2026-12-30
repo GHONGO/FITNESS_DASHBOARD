@@ -197,6 +197,7 @@ The initial migration is:
 `supabase/migrations/20261227000000_initial_schema.sql`
 
 Run it once in a Supabase project before deploying application code.
+It is also safe to rerun after a partial setup failure.
 
 ### Identity and roles
 
