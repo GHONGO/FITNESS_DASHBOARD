@@ -157,6 +157,8 @@ export default function FitnessDashboard({
   }, [initialProfile?.id]);
 
   const completed = useMemo(() => workouts.filter((item) => item.completed).length, [workouts]);
+  // The list is newest first, so this picks the oldest unfinished workout.
+  const nextWorkout = [...workouts].reverse().find((item) => !item.completed);
 
   async function addWorkout(event) {
     event.preventDefault();
@@ -391,12 +393,21 @@ export default function FitnessDashboard({
                 </section>
 
                 <section className="panel today-panel">
-                  <div className="panel-head"><div><p className="eyebrow">Up next</p><h2>Today&apos;s plan</h2></div><span className="status">In 2 hours</span></div>
-                  <div className="workout-feature">
-                    <div className="workout-art"><span>UPPER</span><strong>01</strong></div>
-                    <div><p>Strength · 52 min</p><h3>Upper Power</h3><div className="tags"><span>Chest</span><span>Back</span><span>Arms</span></div></div>
-                  </div>
-                  <button className="primary-button" onClick={() => toggleWorkout(1)}>Start workout <Icon name="arrow" size={17}/></button>
+                  <div className="panel-head"><div><p className="eyebrow">Up next</p><h2>Today&apos;s plan</h2></div></div>
+                  {nextWorkout ? (
+                    <>
+                      <div className="workout-feature">
+                        <div className="workout-art"><span>NEXT</span><strong>01</strong></div>
+                        <div><p>{nextWorkout.category} · {nextWorkout.duration} min</p><h3>{nextWorkout.title}</h3></div>
+                      </div>
+                      <button className="primary-button" onClick={() => toggleWorkout(nextWorkout.id)}>Mark complete <Icon name="check" size={17}/></button>
+                    </>
+                  ) : (
+                    <>
+                      <p>No workouts waiting. Add one to plan your next session.</p>
+                      <button className="primary-button" onClick={() => setShowNew(true)}>Add workout <Icon name="plus" size={17}/></button>
+                    </>
+                  )}
                 </section>
               </div>
 
