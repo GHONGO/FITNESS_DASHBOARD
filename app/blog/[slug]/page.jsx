@@ -103,7 +103,10 @@ export default async function BlogArticlePage({ params }) {
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleStructuredData) }}
+        dangerouslySetInnerHTML={{
+          // Escape "<" so post text cannot close this script tag.
+          __html: JSON.stringify(articleStructuredData).replace(/</g, '\\u003c'),
+        }}
       />
     </main>
   );
