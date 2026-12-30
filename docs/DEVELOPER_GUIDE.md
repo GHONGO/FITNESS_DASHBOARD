@@ -46,9 +46,9 @@ The application is intentionally one repository and one Next.js deployment. The 
 | `app/api/jobs/schedule/route.js` | Administrator-only recurring schedule setup |
 | `components/FitnessDashboard.jsx` | Interactive dashboard UI and client-side state |
 | `components/ScrollReveal.jsx` | Accessible on-scroll reveal motion |
-| `lib/supabase/client.js` | Browser Supabase client |
-| `lib/supabase/server.js` | Cookie-aware server Supabase client |
-| `lib/supabase/admin.js` | Server-only service-role client |
+| `lib/supabase/client.js` | Browser Supabase client using publishable key |
+| `lib/supabase/server.js` | Cookie-aware server Supabase client using publishable key |
+| `lib/supabase/admin.js` | Server-only secret-key client |
 | `lib/validation.js` | Zod schemas for all mutation inputs |
 | `lib/seo.js` | Canonical site URL and shared SEO metadata |
 | `lib/auth.js` | Safe local redirect-path validation |
@@ -555,6 +555,7 @@ Before production:
 Check:
 
 - `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - Supabase Auth redirect URLs
 - `/auth/callback`

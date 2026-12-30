@@ -12,8 +12,10 @@
 
 Supabase provides Postgres, email/password authentication, and Object Storage.
 
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` is used only by browser/server clients subject to RLS.
-- `SUPABASE_SERVICE_ROLE_KEY` is server-only and is used for trusted background jobs.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is used by browser/server clients subject to RLS.
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` remains supported as a legacy fallback.
+- `SUPABASE_SECRET_KEY` is server-only and is used for trusted background jobs.
+- `SUPABASE_SERVICE_ROLE_KEY` remains supported as a legacy fallback.
 - RLS protects every application table.
 - `profiles` is created automatically from `auth.users`.
 - Role changes are protected by a database trigger.

@@ -79,8 +79,9 @@ For each provider:
 ## Security
 
 - Provider secrets remain in Supabase.
-- The app uses only the public Supabase anon key.
+- The app uses only the public Supabase publishable key. Legacy anon keys remain supported as a fallback.
 - OAuth callbacks exchange a code on the server.
 - The callback validates `next` as a local path.
 - Provider credentials are never committed to Git.
 - Use separate provider credentials for staging and production.
+- Apple sign-in is currently disabled in the UI and labeled "Coming soon".

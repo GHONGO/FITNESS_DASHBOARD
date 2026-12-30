@@ -37,7 +37,7 @@ Behind the polished interface, ForgeFit uses:
 
 - Supabase Postgres and Row Level Security
 - Supabase email/password authentication
-- Google and Apple OAuth-ready sign-in buttons
+- Google sign-in with Apple marked as Coming soon
 - Supabase Object Storage for media
 - Supabase Realtime for forum and notification updates
 - Upstash Redis rate limiting
@@ -46,7 +46,7 @@ Behind the polished interface, ForgeFit uses:
 - Sentry and PostHog observability
 - SEO metadata, sitemap, robots, and OpenGraph artwork
 
-> Google and Apple provider credentials are not yet configured in Supabase. The application flow is ready, but provider setup must be completed in the Supabase dashboard.
+> Google is configured in Supabase. Apple sign-in is intentionally shown as "Coming soon" until Apple provider credentials are configured.
 
 ## 🧭 Current product status
 

@@ -63,12 +63,14 @@ export default function OAuthButtons({ onError }) {
       </button>
       <button
         type="button"
-        className="oauth-button"
-        onClick={() => signIn('apple')}
-        disabled={Boolean(loadingProvider)}
+        className="oauth-button oauth-button--disabled"
+        disabled
+        aria-label="Continue with Apple, coming soon"
+        title="Apple sign-in is coming soon"
       >
         <AppleIcon />
-        {loadingProvider === 'apple' ? 'Connecting...' : 'Continue with Apple'}
+        <span>Continue with Apple</span>
+        <span className="oauth-coming-soon">Coming soon</span>
       </button>
     </div>
   );

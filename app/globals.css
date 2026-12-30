@@ -153,6 +153,8 @@ button { cursor: pointer; }
 .oauth-button { width:100%; min-height:44px; border:1px solid #343434; background:#181818; color:#eee; border-radius:6px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:12px; font-weight:600; }
 .oauth-button:hover:not(:disabled) { border-color:#555; background:#1d1d1d; }
 .oauth-button:disabled { opacity:.65; cursor:not-allowed; }
+.oauth-button--disabled { justify-content:flex-start; padding:0 14px; color:#777; cursor:not-allowed; filter:grayscale(.55); }
+.oauth-coming-soon { margin-left:auto; padding:4px 7px; border:1px solid #3a3a3a; border-radius:999px; color:#888; font-size:8px; text-transform:uppercase; letter-spacing:.6px; }
 .oauth-button svg { width:18px; height:18px; }
 .auth-divider { display:flex; align-items:center; gap:12px; margin:22px 0; color:#666; font-size:9px; text-transform:uppercase; letter-spacing:1px; }
 .auth-divider::before,.auth-divider::after { content:''; flex:1; height:1px; background:#292929; }
