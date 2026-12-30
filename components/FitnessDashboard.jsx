@@ -40,6 +40,20 @@ function Icon({ name, size = 20 }) {
   return <svg {...common}>{paths[name]}</svg>;
 }
 
+function initials(name) {
+  return (name || 'Member')
+    .split(' ')
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+function isSameDay(value, date) {
+  return Boolean(value && date) && new Date(value).toDateString() === date.toDateString();
+}
+
 function normalizeWorkout(workout) {
   return {
     id: workout.id,
@@ -50,6 +64,8 @@ function normalizeWorkout(workout) {
       ? new Date(workout.scheduled_for).toLocaleDateString()
       : 'Next up',
     completed: Boolean(workout.completed_at),
+    completedAt: workout.completed_at,
+    date: workout.scheduled_for || workout.completed_at || workout.created_at,
   };
 }
 
@@ -60,6 +76,7 @@ function normalizeMeal(meal) {
     calories: meal.calories,
     protein: meal.protein_grams,
     time: meal.meal_type,
+    loggedAt: meal.logged_at,
   };
 }
 
@@ -100,6 +117,12 @@ export default function FitnessDashboard({
   const [blogCover, setBlogCover] = useState(null);
   const [showNew, setShowNew] = useState(false);
   const [error, setError] = useState('');
+  // Set after loading, so dates use the visitor's time zone, not the server's.
+  const [now, setNow] = useState(null);
+
+  useEffect(() => {
+    setNow(new Date());
+  }, []);
 
   useEffect(() => {
     if (!initialProfile?.id) return undefined;
@@ -158,7 +181,31 @@ export default function FitnessDashboard({
     };
   }, [initialProfile?.id]);
 
-  const completed = useMemo(() => workouts.filter((item) => item.completed).length, [workouts]);
+  // Monday to Sunday of the current week.
+  const week = useMemo(() => {
+    if (!now) return [];
+    const mondayOffset = (now.getDay() + 6) % 7;
+    return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((label, index) => {
+      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset + index);
+      const done = workouts.filter((item) => isSameDay(item.completedAt, date));
+      return {
+        label,
+        date,
+        count: done.length,
+        minutes: done.reduce((total, item) => total + item.duration, 0),
+      };
+    });
+  }, [now, workouts]);
+
+  const completedThisWeek = week.reduce((total, day) => total + day.count, 0);
+  const minutesThisWeek = week.reduce((total, day) => total + day.minutes, 0);
+  const openWorkouts = workouts.filter((item) => !item.completed).length;
+  const weekTotal = completedThisWeek + openWorkouts;
+  const weekPercent = weekTotal ? Math.round((completedThisWeek / weekTotal) * 100) : 0;
+  const mostMinutes = Math.max(1, ...week.map((day) => day.minutes));
+  const todaysMeals = meals.filter((meal) => isSameDay(meal.loggedAt, now));
+  const caloriesToday = todaysMeals.reduce((total, meal) => total + meal.calories, 0);
+  const proteinToday = todaysMeals.reduce((total, meal) => total + meal.protein, 0);
   // The list is newest first, so this picks the oldest unfinished workout.
   const nextWorkout = [...workouts].reverse().find((item) => !item.completed);
 
@@ -227,7 +274,9 @@ export default function FitnessDashboard({
       await toggleWorkoutAction(id);
       setWorkouts((items) =>
         items.map((item) =>
-          item.id === id ? { ...item, completed: !item.completed } : item
+          item.id === id
+            ? { ...item, completed: !item.completed, completedAt: item.completed ? null : new Date().toISOString() }
+            : item
         )
       );
     } catch (actionError) {
@@ -294,24 +343,17 @@ export default function FitnessDashboard({
           <p className="nav-label">Workspace</p>
           {navItems.map(([id, label]) => (
             <button key={id} className={active === id ? 'nav-item active' : 'nav-item'} onClick={() => setActive(id)}>
-              <Icon name={id}/><span>{label}</span>{id === 'community' && <b>3</b>}
+              <Icon name={id}/><span>{label}</span>
             </button>
           ))}
         </nav>
         <div className="sidebar-card">
-          <div className="mini-ring">72%</div>
-          <div><strong>Weekly goal</strong><span>4 of 5 sessions</span></div>
+          <div className="mini-ring" style={{ borderColor: weekPercent === 100 ? 'var(--red)' : '#353535' }}>{weekPercent}%</div>
+          <div><strong>This week</strong><span>{completedThisWeek} of {weekTotal} sessions</span></div>
         </div>
         <form action="/auth/sign-out" method="post" className="profile">
-          <div className="avatar">
-            {(initialProfile?.display_name || 'Member')
-              .split(' ')
-              .map((part) => part[0])
-              .join('')
-              .slice(0, 2)
-              .toUpperCase()}
-          </div>
-          <div><strong>{initialProfile?.display_name || 'Member'}</strong><span>Performance plan</span></div>
+          <div className="avatar">{initials(initialProfile?.display_name)}</div>
+          <div><strong>{initialProfile?.display_name || 'Member'}</strong><span>Member</span></div>
           <button type="submit" className="profile-signout" aria-label="Sign out"><Icon name="chevron" size={16}/></button>
         </form>
       </aside>
@@ -376,27 +418,30 @@ export default function FitnessDashboard({
             <>
               <section className="hero">
                 <div>
-                  <p className="eyebrow">Sunday · December 27</p>
+                  <p className="eyebrow">{now ? now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Today'}</p>
                   <h1>Build the body.<br/><span>Own the day.</span></h1>
                   <p className="hero-copy">Your training, nutrition, and momentum—all in one focused workspace.</p>
-                </div>
-                <div className="hero-score">
-                  <div className="score-ring"><span>84</span><small>READINESS</small></div>
-                  <div><strong>Ready to train</strong><p>Sleep and recovery are trending up.</p></div>
                 </div>
               </section>
 
               <section className="metrics">
-                <article><div className="metric-icon red"><Icon name="fire"/></div><div><p>Calories burned</p><strong>2,840</strong><span><b>+12%</b> this week</span></div></article>
-                <article><div className="metric-icon"><Icon name="clock"/></div><div><p>Training time</p><strong>4h 32m</strong><span><b>+38m</b> this week</span></div></article>
-                <article><div className="metric-icon"><Icon name="target"/></div><div><p>Weekly sessions</p><strong>{completed}/5</strong><span>1 session left</span></div></article>
+                <article><div className="metric-icon red"><Icon name="fire"/></div><div><p>Calories eaten today</p><strong>{caloriesToday.toLocaleString('en-US')}</strong><span>{proteinToday}g protein</span></div></article>
+                <article><div className="metric-icon"><Icon name="clock"/></div><div><p>Training time</p><strong>{Math.floor(minutesThisWeek / 60)}h {minutesThisWeek % 60}m</strong><span>Completed this week</span></div></article>
+                <article><div className="metric-icon"><Icon name="target"/></div><div><p>Weekly sessions</p><strong>{completedThisWeek}/{weekTotal}</strong><span>{openWorkouts} still open</span></div></article>
               </section>
 
               <div className="dashboard-grid">
                 <section className="panel activity-panel">
-                  <div className="panel-head"><div><p className="eyebrow">This week</p><h2>Training activity</h2></div><button className="text-button">View report <Icon name="arrow" size={16}/></button></div>
+                  <div className="panel-head"><div><p className="eyebrow">This week</p><h2>Training minutes</h2></div></div>
                   <div className="chart">
-                    {[52, 76, 43, 88, 62, 38, 70].map((h, i) => <div className="bar-wrap" key={i}><div className={`bar ${i === 3 ? 'hot' : ''}`} style={{height:`${h}%`}}><span>{i === 3 ? '88' : ''}</span></div><small>{['M','T','W','T','F','S','S'][i]}</small></div>)}
+                    {week.map((day) => (
+                      <div className="bar-wrap" key={day.label}>
+                        <div className={`bar ${isSameDay(day.date, now) ? 'hot' : ''}`} style={{ height: `${(day.minutes / mostMinutes) * 85}%`, minHeight: 4 }}>
+                          <span>{day.minutes || ''}</span>
+                        </div>
+                        <small>{day.label[0]}</small>
+                      </div>
+                    ))}
                   </div>
                 </section>
 
@@ -420,11 +465,11 @@ export default function FitnessDashboard({
               </div>
 
               <section className="panel schedule-panel">
-                <div className="panel-head"><div><p className="eyebrow">Schedule</p><h2>Your week</h2></div><button className="text-button" onClick={() => setActive('workouts')}>All workouts <Icon name="arrow" size={16}/></button></div>
+                <div className="panel-head"><div><p className="eyebrow">Latest</p><h2>Recent workouts</h2></div><button className="text-button" onClick={() => setActive('workouts')}>All workouts <Icon name="arrow" size={16}/></button></div>
                 <div className="schedule-list">
-                  {workouts.slice(0,3).map((workout, i) => (
+                  {workouts.slice(0,3).map((workout) => (
                     <button key={workout.id} className={workout.completed ? 'schedule-item done' : 'schedule-item'} onClick={() => toggleWorkout(workout.id)}>
-                      <span className="day">{i === 0 ? '27' : i === 1 ? '28' : '29'}<small>DEC</small></span>
+                      <span className="day">{now ? new Date(workout.date).getDate() : ''}<small>{now ? new Date(workout.date).toLocaleDateString('en-US', { month: 'short' }).toUpperCase() : ''}</small></span>
                       <span className="schedule-line"/>
                       <span className="schedule-icon"><Icon name={workout.completed ? 'check' : 'workouts'} /></span>
                       <span className="schedule-info"><small>{workout.category} · {workout.duration} min</small><strong>{workout.title}</strong></span>
@@ -450,8 +495,8 @@ export default function FitnessDashboard({
             <section className="page-section">
               <div className="page-heading"><div><p className="eyebrow">Fuel your progress</p><h1>Nutrition plan</h1><p>Simple meals that support the work you put in.</p></div></div>
               <div className="nutrition-layout">
-                <div className="panel macro-card"><p className="eyebrow">Daily target</p><h2>2,340 kcal</h2><div className="macro-bars"><div><span>Protein</span><b>138g</b><i style={{width:'76%'}}/></div><div><span>Carbs</span><b>242g</b><i style={{width:'68%'}}/></div><div><span>Fats</span><b>72g</b><i style={{width:'58%'}}/></div></div></div>
-                <div className="panel meals-card"><div className="panel-head"><div><p className="eyebrow">Today</p><h2>Meals</h2></div></div><form className="inline-form" onSubmit={addMeal} style={{ flexWrap: 'wrap', gap: 8 }}>
+                <div className="panel macro-card"><p className="eyebrow">Eaten today</p><h2>{caloriesToday.toLocaleString('en-US')} kcal</h2><p>{proteinToday}g protein</p></div>
+                <div className="panel meals-card"><div className="panel-head"><div><p className="eyebrow">History</p><h2>Recent meals</h2></div></div><form className="inline-form" onSubmit={addMeal} style={{ flexWrap: 'wrap', gap: 8 }}>
                   <input value={mealTitle} onChange={(e) => setMealTitle(e.target.value)} placeholder="Add a meal..." aria-label="Meal name" minLength={2} maxLength={120} required style={{ flexBasis: '100%', borderRadius: 6 }} />
                   <input type="number" value={mealCalories} onChange={(e) => setMealCalories(e.target.value)} placeholder="Calories (kcal)" aria-label="Calories" min="0" max="5000" step="1" required style={{ width: 0, minWidth: 0, borderRadius: 6 }} />
                   <input type="number" value={mealProtein} onChange={(e) => setMealProtein(e.target.value)} placeholder="Protein (g)" aria-label="Protein in grams" min="0" max="500" step="1" required style={{ width: 0, minWidth: 0, borderRadius: 6 }} />
@@ -464,7 +509,7 @@ export default function FitnessDashboard({
           {active === 'community' && (
             <section className="page-section">
               <div className="page-heading"><div><p className="eyebrow">Momentum together</p><h1>Community</h1><p>Share wins, ask questions, and keep moving.</p></div></div>
-              <div className="community-layout"><div className="panel feed"><form className="post-form" onSubmit={addPost}><div className="avatar">JL</div><div className="post-form-fields"><input value={postText} onChange={(e)=>setPostText(e.target.value)} placeholder="Share a win or ask the community..." /><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setForumMedia(event.target.files?.[0] || null)} /></div><button>Post</button></form>{posts.map((post)=><article className="post" key={post.id}><div className="avatar small">{post.author.split(' ').map(n=>n[0]).join('')}</div><div><div className="post-head"><strong>{post.author}</strong><span>{post.time}</span></div><p>{post.body}</p><button>♥ {post.likes} likes</button></div></article>)}</div><aside className="panel challenge"><p className="eyebrow">Weekly challenge</p><h2>5K strong</h2><p>Complete three runs this week and earn the redline badge.</p><div className="challenge-progress"><i style={{width:'66%'}}/></div><span>2 of 3 runs complete</span></aside></div>
+              <div className="community-layout" style={{ gridTemplateColumns: '1fr' }}><div className="panel feed"><form className="post-form" onSubmit={addPost}><div className="avatar">{initials(initialProfile?.display_name)}</div><div className="post-form-fields"><input value={postText} onChange={(e)=>setPostText(e.target.value)} placeholder="Share a win or ask the community..." /><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setForumMedia(event.target.files?.[0] || null)} /></div><button>Post</button></form>{posts.map((post)=><article className="post" key={post.id}><div className="avatar small">{post.author.split(' ').map(n=>n[0]).join('')}</div><div><div className="post-head"><strong>{post.author}</strong><span>{post.time}</span></div><p>{post.body}</p><button>♥ {post.likes} likes</button></div></article>)}</div></div>
             </section>
           )}
 
