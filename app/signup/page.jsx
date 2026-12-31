@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import posthog from 'posthog-js';
 import { createClient } from '../../lib/supabase/client';
 import OAuthButtons from '../../components/OAuthButtons';
 
@@ -40,6 +41,7 @@ export default function SignupPage() {
       setError(signUpError.message);
       return;
     }
+    posthog.capture('user_signed_up', { method: 'password' });
     setMessage('Check your email to confirm your account.');
   }
 

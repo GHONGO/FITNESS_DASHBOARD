@@ -9,6 +9,7 @@ import {
   markMediaReady,
   toggleWorkout as toggleWorkoutAction,
 } from '../app/actions';
+import posthog from 'posthog-js';
 import { createClient } from '../lib/supabase/client';
 import { getMediaUrl } from '../lib/media';
 
@@ -101,6 +102,7 @@ function normalizeForumPost(post) {
 
 export default function FitnessDashboard({
   initialProfile,
+  initialUserEmail,
   initialWorkouts,
   initialMeals,
   initialForumPosts,
@@ -132,6 +134,16 @@ export default function FitnessDashboard({
   useEffect(() => {
     setNow(new Date());
   }, []);
+
+  // The dashboard is only reachable when signed in (password, OAuth or email confirmation),
+  // so identify here with the Supabase user id; person properties carry the PII.
+  useEffect(() => {
+    if (!initialProfile?.id) return;
+    posthog.identify(initialProfile.id, {
+      ...(initialUserEmail ? { email: initialUserEmail } : {}),
+      ...(initialProfile.display_name ? { name: initialProfile.display_name } : {}),
+    });
+  }, [initialProfile?.id, initialProfile?.display_name, initialUserEmail]);
 
   useEffect(() => {
     if (!initialProfile?.id) return undefined;
@@ -370,7 +382,7 @@ export default function FitnessDashboard({
           <div className="mini-ring" style={{ borderColor: weekPercent === 100 ? 'var(--red)' : '#353535' }}>{weekPercent}%</div>
           <div><strong>This week</strong><span>{completedThisWeek} of {weekTotal} sessions</span></div>
         </div>
-        <form action="/auth/sign-out" method="post" className="profile">
+        <form action="/auth/sign-out" method="post" className="profile" onSubmit={() => { posthog.capture('user_signed_out'); posthog.reset(); }}>
           <div className="avatar">{initials(initialProfile?.display_name)}</div>
           <div><strong>{initialProfile?.display_name || 'Member'}</strong><span>Member</span></div>
           <button type="submit" className="profile-signout" aria-label="Sign out"><Icon name="chevron" size={16}/></button>

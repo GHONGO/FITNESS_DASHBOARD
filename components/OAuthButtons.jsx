@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import posthog from 'posthog-js';
 import { createClient } from '../lib/supabase/client';
 import { getSafeNextPath } from '../lib/auth';
 import { getAppOrigin } from '../lib/app-url';
@@ -30,6 +31,7 @@ export default function OAuthButtons({ onError }) {
   async function signIn(provider) {
     setLoadingProvider(provider);
     onError?.('');
+    posthog.capture('oauth_sign_in_started', { provider });
 
     try {
       const supabase = createClient();

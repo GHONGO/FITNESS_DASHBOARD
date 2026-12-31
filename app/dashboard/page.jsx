@@ -55,6 +55,7 @@ export default async function DashboardPage() {
   return (
     <FitnessDashboard
       initialProfile={profileResult.data}
+      initialUserEmail={user.email}
       initialWorkouts={workoutsResult.data || []}
       initialMeals={mealsResult.data || []}
       initialForumPosts={forumResult.data || []}

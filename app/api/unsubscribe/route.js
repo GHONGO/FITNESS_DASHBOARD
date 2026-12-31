@@ -1,6 +1,8 @@
 import { createAdminClient } from '../../../lib/supabase/admin';
 import { isValidUnsubscribeToken } from '../../../lib/unsubscribe';
 import { captureServerError } from '../../../lib/observability';
+import { captureServerEvent } from '../../../lib/posthog-server';
+import { logInfo } from '../../../lib/posthog-logger';
 
 export const runtime = 'nodejs';
 
@@ -36,5 +38,7 @@ export async function POST(request) {
     captureServerError(error, { route: 'unsubscribe' });
     return page('<p>Something went wrong. Please try again.</p>', 500);
   }
+  logInfo('Weekly summary unsubscribe processed', { route: 'unsubscribe' });
+  await captureServerEvent(userId, 'weekly_summary_unsubscribed');
   return page('<p>You will no longer receive weekly summaries.</p>');
 }

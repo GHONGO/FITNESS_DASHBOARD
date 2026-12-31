@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import posthog from 'posthog-js';
 import { createClient } from '../../lib/supabase/client';
 import OAuthButtons from '../../components/OAuthButtons';
 import { useEffect } from 'react';
@@ -34,6 +35,7 @@ export default function LoginPage() {
       setError(signInError.message);
       return;
     }
+    posthog.capture('user_signed_in', { method: 'password' });
     router.push('/dashboard');
     router.refresh();
   }
