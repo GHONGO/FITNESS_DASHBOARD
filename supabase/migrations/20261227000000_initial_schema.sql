@@ -1,3 +1,9 @@
+-- ForgeFit: full database setup for the Supabase SQL Editor.
+-- Runs as one transaction: if any statement fails, nothing is changed.
+-- Note: it drops and recreates ALL policies in the public schema.
+
+begin;
+
 create extension if not exists pgcrypto;
 
 do $$
@@ -290,7 +296,7 @@ begin
       and tablename = 'forum_posts'
   ) then
     execute 'alter publication supabase_realtime add table public.forum_posts';
-  end;
+  end if;
 
   if not exists (
     select 1
@@ -300,7 +306,7 @@ begin
       and tablename = 'notifications'
   ) then
     execute 'alter publication supabase_realtime add table public.notifications';
-  end;
+  end if;
 end;
 $$;
 
@@ -399,7 +405,7 @@ begin
      and auth.role() <> 'service_role'
   then
     raise exception 'Role changes require an administrator';
-  end;
+  end if;
   return new;
 end;
 $$;
@@ -418,7 +424,13 @@ begin
   insert into public.profiles (id, display_name)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data->>'display_name', split_part(new.email, '@', 1))
+    coalesce(
+      new.raw_user_meta_data->>'display_name',
+      new.raw_user_meta_data->>'full_name',
+      new.raw_user_meta_data->>'name',
+      split_part(new.email, '@', 1),
+      'ForgeFit member'
+    )
   )
   on conflict (id) do nothing;
   return new;
@@ -494,15 +506,11 @@ alter table background_jobs enable row level security;
 alter table audit_logs enable row level security;
 
 create policy profiles_select on profiles for select to authenticated using (true);
-create policy profiles_insert on profiles for insert to authenticated with check (id = auth.uid());
+create policy profiles_insert on profiles for insert to authenticated with check (id = auth.uid() and role = 'member');
 create policy profiles_update on profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 
 create policy coach_clients_select on coach_clients for select to authenticated
 using (coach_id = auth.uid() or client_id = auth.uid() or is_admin());
-create policy coach_clients_insert on coach_clients for insert to authenticated
-with check (coach_id = auth.uid());
-create policy coach_clients_update on coach_clients for update to authenticated
-using (coach_id = auth.uid() or is_admin()) with check (coach_id = auth.uid() or is_admin());
 
 create policy workout_sessions_select on workout_sessions for select to authenticated
 using (user_id = auth.uid() or is_coach_for(user_id) or is_admin());
@@ -609,8 +617,10 @@ create policy forum_posts_delete on forum_posts for delete to authenticated
 using (author_id = auth.uid() or is_moderator_or_admin());
 
 create policy forum_reactions_read on forum_post_reactions for select to authenticated using (true);
-create policy forum_reactions_write on forum_post_reactions for all to authenticated
-using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy forum_reactions_insert on forum_post_reactions for insert to authenticated
+with check (user_id = auth.uid());
+create policy forum_reactions_delete on forum_post_reactions for delete to authenticated
+using (user_id = auth.uid());
 
 create policy blog_posts_read on blog_posts for select to anon, authenticated
 using (status = 'published');
@@ -665,3 +675,98 @@ using (
   bucket_id in ('avatars', 'blog-media', 'forum-media')
   and (storage.foldername(name))[1] = auth.uid()::text
 );
+
+-- Block authors from undoing moderation or editing like counts
+create or replace function public.guard_moderation()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if auth.uid() is not null and not is_moderator_or_admin()
+     and old.status = 'removed' and new.status <> 'removed' then
+    raise exception 'Only a moderator can restore removed content';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.guard_like_count()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  -- depth 1 = a direct write; the reaction trigger writes at depth 2
+  if auth.uid() is not null and pg_trigger_depth() = 1 then
+    if tg_op = 'INSERT' then
+      new.like_count = 0;
+    else
+      new.like_count = old.like_count;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_moderation on forum_posts;
+create trigger guard_moderation before update on forum_posts
+for each row execute function guard_moderation();
+drop trigger if exists guard_moderation on blog_posts;
+create trigger guard_moderation before update on blog_posts
+for each row execute function guard_moderation();
+drop trigger if exists guard_moderation on recipes;
+create trigger guard_moderation before update on recipes
+for each row execute function guard_moderation();
+drop trigger if exists guard_like_count on forum_posts;
+create trigger guard_like_count before insert or update on forum_posts
+for each row execute function guard_like_count();
+
+-- Profiles for accounts created before the signup trigger existed
+insert into public.profiles (id, display_name)
+select u.id, coalesce(
+  u.raw_user_meta_data->>'display_name',
+  u.raw_user_meta_data->>'full_name',
+  u.raw_user_meta_data->>'name',
+  split_part(u.email, '@', 1),
+  'ForgeFit member')
+from auth.users u
+on conflict (id) do nothing;
+
+-- Table access (row level security still decides which rows)
+grant usage on schema public to anon, authenticated, service_role;
+
+revoke all on
+  profiles, coach_clients, workout_sessions, workout_exercises, diet_plans,
+  diet_plan_meals, meal_logs, media_assets, recipes, recipe_ingredients,
+  recipe_steps, forum_topics, forum_posts, forum_post_reactions, blog_posts,
+  notifications, background_jobs, audit_logs
+from anon, authenticated;
+
+grant all on
+  profiles, coach_clients, workout_sessions, workout_exercises, diet_plans,
+  diet_plan_meals, meal_logs, media_assets, recipes, recipe_ingredients,
+  recipe_steps, forum_topics, forum_posts, forum_post_reactions, blog_posts,
+  notifications, background_jobs, audit_logs
+to service_role;
+
+-- anon needs SELECT on profiles for the blog's author join; RLS returns no rows
+grant select on
+  profiles, recipes, recipe_ingredients, recipe_steps, forum_topics,
+  forum_posts, blog_posts
+to anon;
+
+grant select, insert, update, delete on
+  profiles, workout_sessions, workout_exercises, diet_plans, diet_plan_meals,
+  meal_logs, media_assets, recipes, recipe_ingredients, recipe_steps,
+  forum_topics, forum_posts, forum_post_reactions, blog_posts, notifications
+to authenticated;
+
+grant select on coach_clients, background_jobs, audit_logs to authenticated;
+
+grant execute on function
+  public.is_admin(), public.is_moderator_or_admin(), public.is_coach_for(uuid)
+to anon, authenticated, service_role;
+
+notify pgrst, 'reload schema';
+
+commit;
+
+-- coach_client_rows should be 0 unless you added coaches yourself
+select
+  (select count(*) from pg_tables where schemaname = 'public' and rowsecurity) as tables_with_rls,
+  (select count(*) from coach_clients) as coach_client_rows;
