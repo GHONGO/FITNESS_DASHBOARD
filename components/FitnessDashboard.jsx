@@ -41,6 +41,13 @@ function Icon({ name, size = 20 }) {
   return <svg {...common}>{paths[name]}</svg>;
 }
 
+// Server actions return { data } or { error }. Turn errors back into exceptions.
+async function unwrap(request) {
+  const result = await request;
+  if (result.error) throw new Error(result.error);
+  return result.data;
+}
+
 function initials(name) {
   return (name || 'Member')
     .split(' ')
@@ -216,11 +223,11 @@ export default function FitnessDashboard({
     if (!workoutTitle.trim()) return;
     setError('');
     try {
-      const row = await createWorkout({
+      const row = await unwrap(createWorkout({
         title: workoutTitle,
         category: workoutCategory,
         durationMinutes: 45,
-      });
+      }));
       setWorkouts((items) => [normalizeWorkout(row), ...items]);
       setWorkoutTitle('');
       setShowNew(false);
@@ -234,11 +241,11 @@ export default function FitnessDashboard({
     if (!mealTitle.trim() || mealCalories === '' || mealProtein === '') return;
     setError('');
     try {
-      const row = await createMeal({
+      const row = await unwrap(createMeal({
         name: mealTitle,
         calories: Number(mealCalories),
         proteinGrams: Number(mealProtein),
-      });
+      }));
       setMeals((items) => [normalizeMeal(row), ...items]);
       setMealTitle('');
       setMealCalories('');
@@ -256,7 +263,7 @@ export default function FitnessDashboard({
     try {
       let media = null;
       if (forumMedia) media = await uploadMedia(forumMedia, 'forum-media');
-      const row = await createForumPost({ body: postText, mediaAssetId: media?.id ?? null });
+      const row = await unwrap(createForumPost({ body: postText, mediaAssetId: media?.id ?? null }));
       setPosts((items) => [
         {
           ...normalizeForumPost({
@@ -278,7 +285,7 @@ export default function FitnessDashboard({
   async function toggleWorkout(id) {
     setError('');
     try {
-      await toggleWorkoutAction(id);
+      await unwrap(toggleWorkoutAction(id));
       setWorkouts((items) =>
         items.map((item) =>
           item.id === id
@@ -316,7 +323,7 @@ export default function FitnessDashboard({
       body: file,
     });
     if (!uploadResponse.ok) throw new Error('The media upload failed');
-    await markMediaReady(signed.mediaAssetId);
+    await unwrap(markMediaReady(signed.mediaAssetId));
     return {
       id: signed.mediaAssetId,
       url: getMediaUrl({ storage_bucket: bucket, object_path: signed.path }),
@@ -331,12 +338,12 @@ export default function FitnessDashboard({
     try {
       let cover = null;
       if (blogCover) cover = await uploadMedia(blogCover, 'blog-media');
-      const row = await createBlogPost({
+      const row = await unwrap(createBlogPost({
         title: blogTitle,
         body: blogBody,
         status: 'published',
         coverMediaId: cover?.id ?? null,
-      });
+      }));
       setBlogPosts((items) => [{ ...row, coverUrl: cover?.url }, ...items]);
       setBlogTitle('');
       setBlogBody('');
@@ -559,7 +566,7 @@ export default function FitnessDashboard({
         </div>
       </main>
 
-      {showNew && <div className="modal-backdrop" onMouseDown={() => setShowNew(false)}><div className="modal" onMouseDown={(e)=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">Plan a session</p><h2>Add a workout</h2></div><button onClick={()=>setShowNew(false)}>×</button></div><form onSubmit={addWorkout}><label>Workout name<input value={workoutTitle} onChange={(e)=>setWorkoutTitle(e.target.value)} placeholder="e.g. Lower body strength" autoFocus/></label><label>Focus<select value={workoutCategory} onChange={(e)=>setWorkoutCategory(e.target.value)}><option>Strength</option><option>Cardio</option><option>Mobility</option><option>Recovery</option></select></label><button className="primary-button">Create workout <Icon name="arrow" size={17}/></button></form></div></div>}
+      {showNew && <div className="modal-backdrop" onMouseDown={() => setShowNew(false)}><div className="modal" onMouseDown={(e)=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">Plan a session</p><h2>Add a workout</h2></div><button onClick={()=>setShowNew(false)}>×</button></div><form onSubmit={addWorkout}>{error && <p role="alert" style={{ color: 'var(--red)' }}>{error}</p>}<label>Workout name<input value={workoutTitle} onChange={(e)=>setWorkoutTitle(e.target.value)} placeholder="e.g. Lower body strength" autoFocus/></label><label>Focus<select value={workoutCategory} onChange={(e)=>setWorkoutCategory(e.target.value)}><option>Strength</option><option>Cardio</option><option>Mobility</option><option>Recovery</option></select></label><button className="primary-button">Create workout <Icon name="arrow" size={17}/></button></form></div></div>}
     </div>
   );
 }
