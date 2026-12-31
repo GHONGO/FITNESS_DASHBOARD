@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
+import { ZodError } from 'zod';
 import { createClient } from '../../../../lib/supabase/server';
 import { consumeRateLimit } from '../../../../lib/rate-limit';
 import { uploadSchema } from '../../../../lib/validation';
+import { captureServerError } from '../../../../lib/observability';
 
 export const runtime = 'nodejs';
 
@@ -53,9 +55,13 @@ export async function POST(request) {
       mediaAssetId: asset.id,
     });
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Upload failed' },
-      { status: 400 }
-    );
+    if (error instanceof ZodError) {
+      return NextResponse.json(
+        { error: 'Images must be JPG, PNG, WebP or GIF and no larger than 10 MB.' },
+        { status: 400 }
+      );
+    }
+    captureServerError(error, { route: 'uploads/sign' });
+    return NextResponse.json({ error: 'Upload failed. Please try again.' }, { status: 500 });
   }
 }
