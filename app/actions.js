@@ -5,6 +5,8 @@ import { ZodError } from 'zod';
 import { createClient } from '../lib/supabase/server';
 import { consumeRateLimit } from '../lib/rate-limit';
 import { captureServerError } from '../lib/observability';
+import { captureServerEvent } from '../lib/posthog-server';
+import { logWarn } from '../lib/posthog-logger';
 import {
   blogPostSchema,
   forumPostSchema,
@@ -50,7 +52,10 @@ async function requireUser() {
 
 async function enforceMutationLimit(userId, action) {
   const result = await consumeRateLimit(`mutation:${action}:${userId}`, 30, 60);
-  if (!result.allowed) throw new UserError('Too many requests. Please try again shortly.');
+  if (!result.allowed) {
+    logWarn('Mutation rate limit reached', { action });
+    throw new UserError('Too many requests. Please try again shortly.');
+  }
 }
 
 export async function createWorkout(input) {
@@ -70,6 +75,10 @@ export async function createWorkout(input) {
       .select()
       .single();
     if (error) throw error;
+    await captureServerEvent(user.id, 'workout_created', {
+      category: parsed.category,
+      duration_minutes: parsed.durationMinutes,
+    });
     revalidatePath('/dashboard');
     return data;
   });
@@ -92,6 +101,9 @@ export async function toggleWorkout(workoutId) {
       .eq('id', workoutId)
       .eq('user_id', user.id);
     if (error) throw error;
+    await captureServerEvent(user.id, current.completed_at ? 'workout_reopened' : 'workout_completed', {
+      workout_id: workoutId,
+    });
     revalidatePath('/dashboard');
   });
 }
@@ -113,6 +125,11 @@ export async function createMeal(input) {
       .select()
       .single();
     if (error) throw error;
+    await captureServerEvent(user.id, 'meal_logged', {
+      meal_type: parsed.mealType,
+      calories: parsed.calories,
+      protein_grams: parsed.proteinGrams,
+    });
     revalidatePath('/dashboard');
     return data;
   });
@@ -134,6 +151,10 @@ export async function createForumPost(input) {
       .select()
       .single();
     if (error) throw error;
+    await captureServerEvent(user.id, 'forum_post_created', {
+      has_media: Boolean(parsed.mediaAssetId),
+      body_length: parsed.body.length,
+    });
     revalidatePath('/dashboard');
     return data;
   });
@@ -164,6 +185,11 @@ export async function createBlogPost(input) {
       .select()
       .single();
     if (error) throw error;
+    await captureServerEvent(user.id, 'blog_post_published', {
+      status: parsed.status,
+      has_cover: Boolean(parsed.coverMediaId),
+      body_length: parsed.body.length,
+    });
     revalidatePath('/dashboard');
     return data;
   });
