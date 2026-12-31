@@ -34,13 +34,13 @@ export default async function DashboardPage() {
         .limit(50),
       supabase
         .from('forum_posts')
-        .select('*, profiles!forum_posts_author_id_fkey(display_name, avatar_url)')
+        .select('*, profiles!forum_posts_author_id_fkey(display_name, avatar_url), media_assets!forum_posts_media_asset_id_fkey(storage_bucket, object_path)')
         .eq('status', 'published')
         .order('created_at', { ascending: false })
         .limit(30),
       supabase
         .from('blog_posts')
-        .select('*, profiles!blog_posts_author_id_fkey(display_name, avatar_url)')
+        .select('*, profiles!blog_posts_author_id_fkey(display_name, avatar_url), media_assets!blog_posts_cover_media_id_fkey(storage_bucket, object_path)')
         .eq('status', 'published')
         .order('published_at', { ascending: false })
         .limit(20),
