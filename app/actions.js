@@ -14,6 +14,9 @@ import {
   mealSchema,
   workoutSchema,
   profileSchema,
+  exerciseSchema,
+  rescheduleSchema,
+  idSchema,
 } from '../lib/validation';
 
 // Next.js hides thrown messages in production, so actions return them instead.
@@ -24,13 +27,17 @@ const FIELD_HELP = {
   title: 'The title is too short or too long.',
   body: 'The text is too short or too long.',
   excerpt: 'The summary can be at most 400 characters.',
-  name: 'The meal name must be 2 to 120 characters.',
+  name: 'The name must be 1 to 120 characters (meals need at least 2).',
   calories: 'Calories must be a whole number from 0 to 5000.',
   proteinGrams: 'Protein must be a whole number from 0 to 500.',
   durationMinutes: 'Duration must be 5 to 300 minutes.',
   displayName: 'Your name must be 2 to 60 characters.',
   goal: 'Your goal can be at most 200 characters.',
   weeklyGoal: 'Choose 1 to 14 workouts per week.',
+  sets: 'Sets must be a whole number from 1 to 100.',
+  reps: 'Reps must be a whole number from 1 to 1000.',
+  weightKg: 'Weight must be 0 or more.',
+  scheduledFor: 'Choose a valid date and time.',
 };
 
 async function run(name, work) {
@@ -63,6 +70,11 @@ async function enforceMutationLimit(userId, action) {
   }
 }
 
+function refreshTraining() {
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/training');
+}
+
 export async function createWorkout(input) {
   return run('createWorkout', async () => {
     const { supabase, user } = await requireUser();
@@ -84,7 +96,7 @@ export async function createWorkout(input) {
       category: parsed.category,
       duration_minutes: parsed.durationMinutes,
     });
-    revalidatePath('/dashboard');
+    refreshTraining();
     return data;
   });
 }
@@ -109,7 +121,7 @@ export async function toggleWorkout(workoutId) {
     await captureServerEvent(user.id, current.completed_at ? 'workout_reopened' : 'workout_completed', {
       workout_id: workoutId,
     });
-    revalidatePath('/dashboard');
+    refreshTraining();
   });
 }
 
@@ -246,5 +258,72 @@ export async function updateProfile(input) {
     revalidatePath('/dashboard');
     revalidatePath('/blog');
     return data;
+  });
+}
+
+export async function rescheduleWorkout(input) {
+  return run('rescheduleWorkout', async () => {
+    const values = rescheduleSchema.parse(input);
+    const { supabase, user } = await requireUser();
+    await enforceMutationLimit(user.id, 'workout');
+    const { error } = await supabase
+      .from('workout_sessions')
+      .update({ scheduled_for: values.scheduledFor })
+      .eq('id', values.workoutId)
+      .eq('user_id', user.id)
+      .select('id')
+      .single();
+    if (error) throw error;
+    refreshTraining();
+  });
+}
+
+export async function deleteWorkout(workoutId) {
+  return run('deleteWorkout', async () => {
+    const id = idSchema.parse(workoutId);
+    const { supabase, user } = await requireUser();
+    await enforceMutationLimit(user.id, 'workout');
+    const { error } = await supabase
+      .from('workout_sessions')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', user.id);
+    if (error) throw error;
+    refreshTraining();
+  });
+}
+
+export async function addExercise(input) {
+  return run('addExercise', async () => {
+    const values = exerciseSchema.parse(input);
+    const { supabase, user } = await requireUser();
+    await enforceMutationLimit(user.id, 'exercise');
+    // Database rules only allow this on the user's own workout.
+    const { data, error } = await supabase
+      .from('workout_exercises')
+      .insert({
+        workout_session_id: values.workoutId,
+        exercise_name: values.name,
+        sets: values.sets,
+        reps: values.reps,
+        weight_kg: values.weightKg,
+        order_index: Math.floor(Date.now() / 1000),
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    refreshTraining();
+    return data;
+  });
+}
+
+export async function deleteExercise(exerciseId) {
+  return run('deleteExercise', async () => {
+    const id = idSchema.parse(exerciseId);
+    const { supabase, user } = await requireUser();
+    await enforceMutationLimit(user.id, 'exercise');
+    const { error } = await supabase.from('workout_exercises').delete().eq('id', id);
+    if (error) throw error;
+    refreshTraining();
   });
 }
