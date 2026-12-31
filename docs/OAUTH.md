@@ -19,12 +19,13 @@ The application callback route is:
 https://<your-domain>/auth/callback
 ```
 
-Add both production and local callback URLs to Supabase Authentication
-settings:
+In Supabase, under Authentication → URL Configuration → Redirect URLs, add
+these entries. Keep the `/**`, because the app adds `?next=` to the callback.
 
 ```text
-https://<your-domain>/auth/callback
-http://localhost:3000/auth/callback
+https://<your-domain>/**
+https://*-<your-vercel-team-slug>.vercel.app/**
+http://localhost:3000/**
 ```
 
 ## Google
@@ -86,13 +87,13 @@ In Supabase Authentication settings:
 1. Set the Site URL to `https://fitnessdashboard-ruddy.vercel.app`.
 2. Add `http://localhost:3000/**` for local development.
 3. Add `https://fitnessdashboard-ruddy.vercel.app/**` for production.
+   Add `https://*-ghongos-projects.vercel.app/**` for preview deployments.
 4. In Google Cloud, retain the Supabase callback URL as the authorized redirect
    URI. The Google Cloud redirect URI is the Supabase callback, not the Vercel app URL.
 
 Do not set `NEXT_PUBLIC_APP_URL` to `localhost` in Vercel. Set it to the exact
-public Vercel origin. The callback and redirect logic prefer a configured
-production origin and ignore a configured localhost origin for production
-requests. Supabase itself must also have the production URL allow-listed.
+public Vercel origin. Sign-in returns to the site it started on, so every domain
+that people sign in from must be allow-listed in Supabase.
 
 ## Security
 
