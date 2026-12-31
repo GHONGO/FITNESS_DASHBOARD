@@ -10,6 +10,7 @@ import {
   toggleWorkout as toggleWorkoutAction,
 } from '../app/actions';
 import { createClient } from '../lib/supabase/client';
+import { getMediaUrl } from '../lib/media';
 
 const navItems = [
   ['overview', 'Overview'],
@@ -87,6 +88,7 @@ function normalizeForumPost(post) {
     body: post.body,
     time: new Date(post.created_at).toLocaleDateString(),
     likes: post.like_count || 0,
+    imageUrl: getMediaUrl(post.media_assets),
   };
 }
 
@@ -146,7 +148,7 @@ export default function FitnessDashboard({
           const { data, error: fetchError } = await supabase
             .from('forum_posts')
             .select(
-              '*, profiles!forum_posts_author_id_fkey(display_name, avatar_url)'
+              '*, profiles!forum_posts_author_id_fkey(display_name, avatar_url), media_assets!forum_posts_media_asset_id_fkey(storage_bucket, object_path)'
             )
             .eq('id', payload.new.id)
             .eq('status', 'published')
@@ -248,21 +250,26 @@ export default function FitnessDashboard({
 
   async function addPost(event) {
     event.preventDefault();
+    const form = event.currentTarget;
     if (!postText.trim()) return;
     setError('');
     try {
-      let mediaAssetId = null;
-      if (forumMedia) mediaAssetId = await uploadMedia(forumMedia, 'forum-media');
-      const row = await createForumPost({ body: postText, mediaAssetId });
+      let media = null;
+      if (forumMedia) media = await uploadMedia(forumMedia, 'forum-media');
+      const row = await createForumPost({ body: postText, mediaAssetId: media?.id ?? null });
       setPosts((items) => [
-        normalizeForumPost({
-          ...row,
-          profiles: { display_name: initialProfile?.display_name || 'You' },
-        }),
-        ...items,
+        {
+          ...normalizeForumPost({
+            ...row,
+            profiles: { display_name: initialProfile?.display_name || 'You' },
+          }),
+          imageUrl: media?.url,
+        },
+        ...items.filter((item) => item.id !== row.id),
       ]);
       setPostText('');
       setForumMedia(null);
+      form.reset();
     } catch (actionError) {
       setError(actionError.message);
     }
@@ -310,26 +317,31 @@ export default function FitnessDashboard({
     });
     if (!uploadResponse.ok) throw new Error('The media upload failed');
     await markMediaReady(signed.mediaAssetId);
-    return signed.mediaAssetId;
+    return {
+      id: signed.mediaAssetId,
+      url: getMediaUrl({ storage_bucket: bucket, object_path: signed.path }),
+    };
   }
 
   async function addBlogPost(event) {
     event.preventDefault();
+    const form = event.currentTarget;
     if (!blogTitle.trim() || !blogBody.trim()) return;
     setError('');
     try {
-      let coverMediaId = null;
-      if (blogCover) coverMediaId = await uploadMedia(blogCover, 'blog-media');
+      let cover = null;
+      if (blogCover) cover = await uploadMedia(blogCover, 'blog-media');
       const row = await createBlogPost({
         title: blogTitle,
         body: blogBody,
         status: 'published',
-        coverMediaId,
+        coverMediaId: cover?.id ?? null,
       });
-      setBlogPosts((items) => [row, ...items]);
+      setBlogPosts((items) => [{ ...row, coverUrl: cover?.url }, ...items]);
       setBlogTitle('');
       setBlogBody('');
       setBlogCover(null);
+      form.reset();
     } catch (actionError) {
       setError(actionError.message);
     }
@@ -509,7 +521,7 @@ export default function FitnessDashboard({
           {active === 'community' && (
             <section className="page-section">
               <div className="page-heading"><div><p className="eyebrow">Momentum together</p><h1>Community</h1><p>Share wins, ask questions, and keep moving.</p></div></div>
-              <div className="community-layout" style={{ gridTemplateColumns: '1fr' }}><div className="panel feed"><form className="post-form" onSubmit={addPost}><div className="avatar">{initials(initialProfile?.display_name)}</div><div className="post-form-fields"><input value={postText} onChange={(e)=>setPostText(e.target.value)} placeholder="Share a win or ask the community..." /><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setForumMedia(event.target.files?.[0] || null)} /></div><button>Post</button></form>{posts.map((post)=><article className="post" key={post.id}><div className="avatar small">{post.author.split(' ').map(n=>n[0]).join('')}</div><div><div className="post-head"><strong>{post.author}</strong><span>{post.time}</span></div><p>{post.body}</p><button>♥ {post.likes} likes</button></div></article>)}</div></div>
+              <div className="community-layout" style={{ gridTemplateColumns: '1fr' }}><div className="panel feed"><form className="post-form" onSubmit={addPost}><div className="avatar">{initials(initialProfile?.display_name)}</div><div className="post-form-fields"><input value={postText} onChange={(e)=>setPostText(e.target.value)} placeholder="Share a win or ask the community..." /><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setForumMedia(event.target.files?.[0] || null)} /></div><button>Post</button></form>{posts.map((post)=><article className="post" key={post.id}><div className="avatar small">{post.author.split(' ').map(n=>n[0]).join('')}</div><div><div className="post-head"><strong>{post.author}</strong><span>{post.time}</span></div><p>{post.body}</p>{post.imageUrl && <img src={post.imageUrl} alt="" style={{ display: 'block', maxWidth: '100%', height: 'auto', borderRadius: 8, margin: '12px 0' }} />}<button>♥ {post.likes} likes</button></div></article>)}</div></div>
             </section>
           )}
 
@@ -528,8 +540,11 @@ export default function FitnessDashboard({
                   </form>
                   {blogPosts.map((post) => (
                     <article className="post" key={post.id}>
-                      <div className="post-head"><strong>{post.title}</strong><span>{new Date(post.published_at || post.created_at).toLocaleDateString()}</span></div>
-                      <p>{post.excerpt || post.body}</p>
+                      <div>
+                        <div className="post-head"><strong>{post.title}</strong><span>{new Date(post.published_at || post.created_at).toLocaleDateString()}</span></div>
+                        {(post.coverUrl || getMediaUrl(post.media_assets)) && <img src={post.coverUrl || getMediaUrl(post.media_assets)} alt="" style={{ display: 'block', maxWidth: '100%', height: 'auto', borderRadius: 8, margin: '12px 0' }} />}
+                        <p>{post.excerpt || post.body}</p>
+                      </div>
                     </article>
                   ))}
                 </div>
