@@ -9,6 +9,7 @@ import {
   markMediaReady,
   toggleWorkout as toggleWorkoutAction,
 } from '../app/actions';
+import { markNotificationsRead, toggleLike as toggleLikeAction } from '../app/community-actions';
 import posthog from 'posthog-js';
 import Link from 'next/link';
 import { createClient } from '../lib/supabase/client';
@@ -116,6 +117,7 @@ export default function FitnessDashboard({
   initialForumPosts,
   initialBlogPosts,
   initialNotifications,
+  initialLikedIds = [],
 }) {
   const [active, setActive] = useState('overview');
   const [workouts, setWorkouts] = useState(initialWorkouts.map(normalizeWorkout));
@@ -124,6 +126,7 @@ export default function FitnessDashboard({
   const [blogPosts, setBlogPosts] = useState(initialBlogPosts);
   const [notifications, setNotifications] = useState(initialNotifications);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [likedIds, setLikedIds] = useState(initialLikedIds);
   const [workoutTitle, setWorkoutTitle] = useState('');
   const [workoutCategory, setWorkoutCategory] = useState('Strength');
   const [mealTitle, setMealTitle] = useState('');
@@ -179,10 +182,13 @@ export default function FitnessDashboard({
             .maybeSingle();
 
           if (fetchError || !data) return;
-          setPosts((items) => [
-            normalizeForumPost(data),
-            ...items.filter((item) => item.id !== data.id),
-          ]);
+          const updated = normalizeForumPost(data);
+          // Keep a known post where it is; only new posts go to the top.
+          setPosts((items) =>
+            items.some((item) => item.id === updated.id)
+              ? items.map((item) => (item.id === updated.id ? updated : item))
+              : [updated, ...items]
+          );
         }
       )
       .on(
@@ -321,6 +327,27 @@ export default function FitnessDashboard({
     }
   }
 
+  async function toggleLike(id) {
+    setError('');
+    try {
+      const { liked, likes } = await unwrap(toggleLikeAction(id));
+      setLikedIds((ids) => (liked ? [...ids, id] : ids.filter((item) => item !== id)));
+      setPosts((items) => items.map((item) => (item.id === id ? { ...item, likes } : item)));
+    } catch (actionError) {
+      setError(actionError.message);
+    }
+  }
+
+  async function openNotifications() {
+    const opening = !showNotifications;
+    setShowNotifications(opening);
+    if (!opening || !notifications.some((item) => !item.read_at)) return;
+    const result = await markNotificationsRead();
+    if (result.error) return;
+    const readAt = new Date().toISOString();
+    setNotifications((items) => items.map((item) => ({ ...item, read_at: item.read_at || readAt })));
+  }
+
   async function uploadMedia(file, bucket) {
     const signResponse = await fetch('/api/uploads/sign', {
       method: 'POST',
@@ -412,7 +439,7 @@ export default function FitnessDashboard({
               className="icon-button notification"
               aria-label="Notifications"
               aria-expanded={showNotifications}
-              onClick={() => setShowNotifications((visible) => !visible)}
+              onClick={openNotifications}
             >
               <Icon name="bell"/>
               {notifications.filter((item) => !item.read_at).length > 0 && (
@@ -435,11 +462,13 @@ export default function FitnessDashboard({
                 notifications.slice(0, 8).map((notification) => (
                   <div className="notification-item" key={notification.id}>
                     <strong>{notification.title}</strong>
+                    {notification.action_url?.startsWith('/dashboard/') && <p><Link href={notification.action_url}>View</Link></p>}
                     {notification.body && <p>{notification.body}</p>}
                     <small>{new Date(notification.created_at).toLocaleDateString()}</small>
                   </div>
                 ))
               )}
+              <p><Link href="/dashboard/settings">Email preferences</Link></p>
             </div>
           )}
         </header>
@@ -554,7 +583,7 @@ export default function FitnessDashboard({
           {active === 'community' && (
             <section className="page-section">
               <div className="page-heading"><div><p className="eyebrow">Momentum together</p><h1>Community</h1><p>Share wins, ask questions, and keep moving.</p></div></div>
-              <div className="community-layout" style={{ gridTemplateColumns: '1fr' }}><div className="panel feed"><form className="post-form" onSubmit={addPost}><Avatar name={initialProfile?.display_name} url={initialProfile?.avatar_url} /><div className="post-form-fields"><input value={postText} onChange={(e)=>setPostText(e.target.value)} placeholder="Share a win or ask the community..." /><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setForumMedia(event.target.files?.[0] || null)} /></div><button>Post</button></form>{posts.map((post)=><article className="post" key={post.id}><Avatar name={post.author} url={post.avatarUrl} className="small" /><div><div className="post-head"><strong>{post.author}</strong><span>{post.time}</span></div><p>{post.body}</p>{post.imageUrl && <img src={post.imageUrl} alt="" style={{ display: 'block', maxWidth: '100%', height: 'auto', borderRadius: 8, margin: '12px 0' }} />}<button>♥ {post.likes} likes</button></div></article>)}</div></div>
+              <div className="community-layout" style={{ gridTemplateColumns: '1fr' }}><div className="panel feed"><form className="post-form" onSubmit={addPost}><Avatar name={initialProfile?.display_name} url={initialProfile?.avatar_url} /><div className="post-form-fields"><input value={postText} onChange={(e)=>setPostText(e.target.value)} placeholder="Share a win or ask the community..." /><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setForumMedia(event.target.files?.[0] || null)} /></div><button>Post</button></form>{posts.map((post)=><article className="post" key={post.id}><Avatar name={post.author} url={post.avatarUrl} className="small" /><div><div className="post-head"><strong>{post.author}</strong><span>{post.time}</span></div><p>{post.body}</p>{post.imageUrl && <img src={post.imageUrl} alt="" style={{ display: 'block', maxWidth: '100%', height: 'auto', borderRadius: 8, margin: '12px 0' }} />}<button onClick={() => toggleLike(post.id)} aria-pressed={likedIds.includes(post.id)} style={likedIds.includes(post.id) ? { color: 'var(--red)' } : undefined}>♥ {post.likes} likes</button>{' '}<Link href={`/dashboard/community/${post.id}`}>Replies</Link></div></article>)}</div></div>
             </section>
           )}
 
