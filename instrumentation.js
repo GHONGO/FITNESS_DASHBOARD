@@ -38,11 +38,14 @@ export async function onRequestError(error, request, context) {
       }
     }
 
-    await posthog.captureExceptionImmediate(error, distinctId, {
-      $current_url: request?.path,
-      request_method: request?.method,
-      route_path: context?.routePath,
-      route_type: context?.routeType,
+    await posthog.captureExceptionImmediate(error, {
+      distinctId,
+      properties: {
+        $current_url: request?.path,
+        request_method: request?.method,
+        route_path: context?.routePath,
+        route_type: context?.routeType,
+      },
     });
   } catch {
     // Error reporting must never break the request.
