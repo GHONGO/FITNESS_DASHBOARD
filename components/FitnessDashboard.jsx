@@ -10,6 +10,7 @@ import {
   toggleWorkout as toggleWorkoutAction,
 } from '../app/actions';
 import posthog from 'posthog-js';
+import Link from 'next/link';
 import { createClient } from '../lib/supabase/client';
 import { getMediaUrl } from '../lib/media';
 
@@ -59,6 +60,13 @@ function initials(name) {
     .toUpperCase();
 }
 
+function Avatar({ name, url, className = '' }) {
+  if (url) {
+    return <img className={`avatar ${className}`} src={url} alt="" style={{ objectFit: 'cover' }} />;
+  }
+  return <div className={`avatar ${className}`}>{initials(name)}</div>;
+}
+
 function isSameDay(value, date) {
   return Boolean(value && date) && new Date(value).toDateString() === date.toDateString();
 }
@@ -93,6 +101,7 @@ function normalizeForumPost(post) {
   return {
     id: post.id,
     author: post.profiles?.display_name || 'ForgeFit member',
+    avatarUrl: post.profiles?.avatar_url,
     body: post.body,
     time: new Date(post.created_at).toLocaleDateString(),
     likes: post.like_count || 0,
@@ -102,7 +111,6 @@ function normalizeForumPost(post) {
 
 export default function FitnessDashboard({
   initialProfile,
-  initialUserEmail,
   initialWorkouts,
   initialMeals,
   initialForumPosts,
@@ -139,11 +147,9 @@ export default function FitnessDashboard({
   // so identify here with the Supabase user id; person properties carry the PII.
   useEffect(() => {
     if (!initialProfile?.id) return;
-    posthog.identify(initialProfile.id, {
-      ...(initialUserEmail ? { email: initialUserEmail } : {}),
-      ...(initialProfile.display_name ? { name: initialProfile.display_name } : {}),
-    });
-  }, [initialProfile?.id, initialProfile?.display_name, initialUserEmail]);
+    // Only the user ID is sent: no name or email.
+    posthog.identify(initialProfile.id);
+  }, [initialProfile?.id]);
 
   useEffect(() => {
     if (!initialProfile?.id) return undefined;
@@ -167,7 +173,7 @@ export default function FitnessDashboard({
           const { data, error: fetchError } = await supabase
             .from('forum_posts')
             .select(
-              '*, profiles!forum_posts_author_id_fkey(display_name, avatar_url), media_assets!forum_posts_media_asset_id_fkey(storage_bucket, object_path)'
+              '*, profiles:author(display_name, avatar_url), media_assets!forum_posts_media_asset_id_fkey(storage_bucket, object_path)'
             )
             .eq('id', payload.new.id)
             .eq('status', 'published')
@@ -221,8 +227,9 @@ export default function FitnessDashboard({
   const completedThisWeek = week.reduce((total, day) => total + day.count, 0);
   const minutesThisWeek = week.reduce((total, day) => total + day.minutes, 0);
   const openWorkouts = workouts.filter((item) => !item.completed).length;
-  const weekTotal = completedThisWeek + openWorkouts;
-  const weekPercent = weekTotal ? Math.round((completedThisWeek / weekTotal) * 100) : 0;
+  // Use the goal from the profile; without one, count planned workouts.
+  const weekTotal = initialProfile?.weekly_goal || completedThisWeek + openWorkouts;
+  const weekPercent = weekTotal ? Math.min(100, Math.round((completedThisWeek / weekTotal) * 100)) : 0;
   const mostMinutes = Math.max(1, ...week.map((day) => day.minutes));
   const todaysMeals = meals.filter((meal) => isSameDay(meal.loggedAt, now));
   const caloriesToday = todaysMeals.reduce((total, meal) => total + meal.calories, 0);
@@ -280,7 +287,10 @@ export default function FitnessDashboard({
         {
           ...normalizeForumPost({
             ...row,
-            profiles: { display_name: initialProfile?.display_name || 'You' },
+            profiles: {
+              display_name: initialProfile?.display_name || 'You',
+              avatar_url: initialProfile?.avatar_url,
+            },
           }),
           imageUrl: media?.url,
         },
@@ -383,8 +393,8 @@ export default function FitnessDashboard({
           <div><strong>This week</strong><span>{completedThisWeek} of {weekTotal} sessions</span></div>
         </div>
         <form action="/auth/sign-out" method="post" className="profile" onSubmit={() => { posthog.capture('user_signed_out'); posthog.reset(); }}>
-          <div className="avatar">{initials(initialProfile?.display_name)}</div>
-          <div><strong>{initialProfile?.display_name || 'Member'}</strong><span>Member</span></div>
+          <Avatar name={initialProfile?.display_name} url={initialProfile?.avatar_url} />
+          <div><strong>{initialProfile?.display_name || 'Member'}</strong><span><Link href="/dashboard/profile">Edit profile</Link></span></div>
           <button type="submit" className="profile-signout" aria-label="Sign out"><Icon name="chevron" size={16}/></button>
         </form>
       </aside>
@@ -393,6 +403,9 @@ export default function FitnessDashboard({
         <header className="topbar">
           <button className="mobile-brand" onClick={() => setActive('overview')} aria-label="Go to overview"><span className="brand-mark"><span /></span>FORGEFIT</button>
           <div className="top-actions">
+            <Link href="/dashboard/profile" aria-label="Edit profile">
+              <Avatar name={initialProfile?.display_name} url={initialProfile?.avatar_url} />
+            </Link>
             <button className="icon-button" aria-label="Calendar"><Icon name="calendar"/></button>
             <button
               className="icon-button notification"
@@ -540,7 +553,7 @@ export default function FitnessDashboard({
           {active === 'community' && (
             <section className="page-section">
               <div className="page-heading"><div><p className="eyebrow">Momentum together</p><h1>Community</h1><p>Share wins, ask questions, and keep moving.</p></div></div>
-              <div className="community-layout" style={{ gridTemplateColumns: '1fr' }}><div className="panel feed"><form className="post-form" onSubmit={addPost}><div className="avatar">{initials(initialProfile?.display_name)}</div><div className="post-form-fields"><input value={postText} onChange={(e)=>setPostText(e.target.value)} placeholder="Share a win or ask the community..." /><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setForumMedia(event.target.files?.[0] || null)} /></div><button>Post</button></form>{posts.map((post)=><article className="post" key={post.id}><div className="avatar small">{post.author.split(' ').map(n=>n[0]).join('')}</div><div><div className="post-head"><strong>{post.author}</strong><span>{post.time}</span></div><p>{post.body}</p>{post.imageUrl && <img src={post.imageUrl} alt="" style={{ display: 'block', maxWidth: '100%', height: 'auto', borderRadius: 8, margin: '12px 0' }} />}<button>♥ {post.likes} likes</button></div></article>)}</div></div>
+              <div className="community-layout" style={{ gridTemplateColumns: '1fr' }}><div className="panel feed"><form className="post-form" onSubmit={addPost}><Avatar name={initialProfile?.display_name} url={initialProfile?.avatar_url} /><div className="post-form-fields"><input value={postText} onChange={(e)=>setPostText(e.target.value)} placeholder="Share a win or ask the community..." /><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setForumMedia(event.target.files?.[0] || null)} /></div><button>Post</button></form>{posts.map((post)=><article className="post" key={post.id}><Avatar name={post.author} url={post.avatarUrl} className="small" /><div><div className="post-head"><strong>{post.author}</strong><span>{post.time}</span></div><p>{post.body}</p>{post.imageUrl && <img src={post.imageUrl} alt="" style={{ display: 'block', maxWidth: '100%', height: 'auto', borderRadius: 8, margin: '12px 0' }} />}<button>♥ {post.likes} likes</button></div></article>)}</div></div>
             </section>
           )}
 
