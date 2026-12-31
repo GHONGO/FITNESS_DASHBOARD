@@ -59,6 +59,7 @@ export default async function BlogPage() {
                   day: 'numeric',
                 })}
               </p>
+              {post.coverUrl && <img src={post.coverUrl} alt="" style={{ display: 'block', maxWidth: '100%', height: 'auto', borderRadius: 8, margin: '12px 0' }} />}
               <h2><Link href={`/blog/${post.slug}`}>{post.title}</Link></h2>
               <p>{post.excerpt || post.title}</p>
               <Link href={`/blog/${post.slug}`} className="blog-read-link">
