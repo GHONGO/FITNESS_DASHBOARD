@@ -5,6 +5,7 @@ import { ZodError } from 'zod';
 import { createClient } from '../lib/supabase/server';
 import { consumeRateLimit } from '../lib/rate-limit';
 import { captureServerError } from '../lib/observability';
+import { getMediaUrl } from '../lib/media';
 import { captureServerEvent } from '../lib/posthog-server';
 import { logWarn } from '../lib/posthog-logger';
 import {
@@ -12,6 +13,7 @@ import {
   forumPostSchema,
   mealSchema,
   workoutSchema,
+  profileSchema,
 } from '../lib/validation';
 
 // Next.js hides thrown messages in production, so actions return them instead.
@@ -26,6 +28,9 @@ const FIELD_HELP = {
   calories: 'Calories must be a whole number from 0 to 5000.',
   proteinGrams: 'Protein must be a whole number from 0 to 500.',
   durationMinutes: 'Duration must be 5 to 300 minutes.',
+  displayName: 'Your name must be 2 to 60 characters.',
+  goal: 'Your goal can be at most 200 characters.',
+  weeklyGoal: 'Choose 1 to 14 workouts per week.',
 };
 
 async function run(name, work) {
@@ -127,8 +132,6 @@ export async function createMeal(input) {
     if (error) throw error;
     await captureServerEvent(user.id, 'meal_logged', {
       meal_type: parsed.mealType,
-      calories: parsed.calories,
-      protein_grams: parsed.proteinGrams,
     });
     revalidatePath('/dashboard');
     return data;
@@ -205,5 +208,43 @@ export async function markMediaReady(mediaAssetId) {
       .eq('owner_id', user.id);
     if (error) throw error;
     revalidatePath('/dashboard');
+  });
+}
+
+export async function updateProfile(input) {
+  return run('updateProfile', async () => {
+    const values = profileSchema.parse(input);
+    const { supabase, user } = await requireUser();
+
+    const changes = {
+      display_name: values.displayName,
+      goal: values.goal || null,
+      weekly_goal: values.weeklyGoal,
+    };
+
+    if (values.avatarAssetId) {
+      // Build the address here, from a file this user owns.
+      const { data: asset, error } = await supabase
+        .from('media_assets')
+        .select('storage_bucket, object_path')
+        .eq('id', values.avatarAssetId)
+        .eq('owner_id', user.id)
+        .eq('storage_bucket', 'avatars')
+        .single();
+      if (error) throw error;
+      changes.avatar_url = getMediaUrl(asset);
+    }
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .update(changes)
+      .eq('id', user.id)
+      .select('display_name, avatar_url')
+      .single();
+    if (error) throw error;
+
+    revalidatePath('/dashboard');
+    revalidatePath('/blog');
+    return data;
   });
 }
