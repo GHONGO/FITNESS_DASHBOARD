@@ -143,8 +143,7 @@ export default function FitnessDashboard({
     setNow(new Date());
   }, []);
 
-  // The dashboard is only reachable when signed in (password, OAuth or email confirmation),
-  // so identify here with the Supabase user id; person properties carry the PII.
+  // The dashboard is only reachable when signed in, so identify here.
   useEffect(() => {
     if (!initialProfile?.id) return;
     // Only the user ID is sent: no name or email.
@@ -234,8 +233,10 @@ export default function FitnessDashboard({
   const todaysMeals = meals.filter((meal) => isSameDay(meal.loggedAt, now));
   const caloriesToday = todaysMeals.reduce((total, meal) => total + meal.calories, 0);
   const proteinToday = todaysMeals.reduce((total, meal) => total + meal.protein, 0);
-  // The list is newest first, so this picks the oldest unfinished workout.
-  const nextWorkout = [...workouts].reverse().find((item) => !item.completed);
+  // The earliest scheduled date wins; unscheduled workouts use their creation date.
+  const nextWorkout = workouts
+    .filter((item) => !item.completed)
+    .sort((a, b) => new Date(a.date || Date.now()) - new Date(b.date || Date.now()))[0];
 
   async function addWorkout(event) {
     event.preventDefault();
@@ -406,7 +407,7 @@ export default function FitnessDashboard({
             <Link href="/dashboard/profile" aria-label="Edit profile">
               <Avatar name={initialProfile?.display_name} url={initialProfile?.avatar_url} />
             </Link>
-            <button className="icon-button" aria-label="Calendar"><Icon name="calendar"/></button>
+            <Link className="icon-button" href="/dashboard/training" aria-label="Training calendar" style={{ display: 'grid', placeItems: 'center' }}><Icon name="calendar"/></Link>
             <button
               className="icon-button notification"
               aria-label="Notifications"
@@ -509,7 +510,7 @@ export default function FitnessDashboard({
               </div>
 
               <section className="panel schedule-panel">
-                <div className="panel-head"><div><p className="eyebrow">Latest</p><h2>Recent workouts</h2></div><button className="text-button" onClick={() => setActive('workouts')}>All workouts <Icon name="arrow" size={16}/></button></div>
+                <div className="panel-head"><div><p className="eyebrow">Latest</p><h2>Recent workouts</h2><Link href="/dashboard/training">Plan, schedule and add exercises</Link></div><button className="text-button" onClick={() => setActive('workouts')}>All workouts <Icon name="arrow" size={16}/></button></div>
                 <div className="schedule-list">
                   {workouts.slice(0,3).map((workout) => (
                     <button key={workout.id} className={workout.completed ? 'schedule-item done' : 'schedule-item'} onClick={() => toggleWorkout(workout.id)}>
@@ -540,7 +541,7 @@ export default function FitnessDashboard({
               <div className="page-heading"><div><p className="eyebrow">Fuel your progress</p><h1>Nutrition plan</h1><p>Simple meals that support the work you put in.</p></div></div>
               <div className="nutrition-layout">
                 <div className="panel macro-card"><p className="eyebrow">Eaten today</p><h2>{caloriesToday.toLocaleString('en-US')} kcal</h2><p>{proteinToday}g protein</p></div>
-                <div className="panel meals-card"><div className="panel-head"><div><p className="eyebrow">History</p><h2>Recent meals</h2></div></div><form className="inline-form" onSubmit={addMeal} style={{ flexWrap: 'wrap', gap: 8 }}>
+                <div className="panel meals-card"><div className="panel-head"><div><p className="eyebrow">History</p><h2>Recent meals</h2><p><Link href="/dashboard/nutrition">Diet plans</Link> · <Link href="/dashboard/recipes">Recipes</Link></p></div></div><form className="inline-form" onSubmit={addMeal} style={{ flexWrap: 'wrap', gap: 8 }}>
                   <input value={mealTitle} onChange={(e) => setMealTitle(e.target.value)} placeholder="Add a meal..." aria-label="Meal name" minLength={2} maxLength={120} required style={{ flexBasis: '100%', borderRadius: 6 }} />
                   <input type="number" value={mealCalories} onChange={(e) => setMealCalories(e.target.value)} placeholder="Calories (kcal)" aria-label="Calories" min="0" max="5000" step="1" required style={{ width: 0, minWidth: 0, borderRadius: 6 }} />
                   <input type="number" value={mealProtein} onChange={(e) => setMealProtein(e.target.value)} placeholder="Protein (g)" aria-label="Protein in grams" min="0" max="500" step="1" required style={{ width: 0, minWidth: 0, borderRadius: 6 }} />
