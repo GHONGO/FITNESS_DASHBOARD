@@ -31,13 +31,13 @@ export async function generateMetadata({ params }) {
       publishedTime: post.published_at,
       modifiedTime: post.updated_at,
       authors: [post.profiles?.display_name || siteConfig.name],
-      images: ['/opengraph-image'],
+      images: [post.coverUrl || '/opengraph-image'],
     },
     twitter: {
       card: 'summary_large_image',
       title: post.title,
       description,
-      images: ['/opengraph-image'],
+      images: [post.coverUrl || '/opengraph-image'],
     },
   };
 }
@@ -97,6 +97,7 @@ export default async function BlogArticlePage({ params }) {
           <h1>{post.title}</h1>
           {post.excerpt && <p className="article-dek">{post.excerpt}</p>}
         </header>
+        {post.coverUrl && <img src={post.coverUrl} alt="" style={{ display: 'block', maxWidth: '100%', height: 'auto', borderRadius: 8, margin: '12px 0' }} />}
         <div className="article-body">{post.body}</div>
         <Link href="/blog" className="blog-read-link">← All articles</Link>
       </article>
