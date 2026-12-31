@@ -17,6 +17,7 @@ export default async function DashboardPage() {
     forumResult,
     blogResult,
     notificationsResult,
+    likesResult,
   ] =
     await Promise.all([
       supabase.from('profiles').select('*').eq('id', user.id).single(),
@@ -50,6 +51,11 @@ export default async function DashboardPage() {
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(20),
+      supabase
+        .from('forum_post_reactions')
+        .select('post_id')
+        .eq('user_id', user.id)
+        .eq('reaction', 'like'),
     ]);
 
   return (
@@ -60,6 +66,7 @@ export default async function DashboardPage() {
       initialForumPosts={forumResult.data || []}
       initialBlogPosts={blogResult.data || []}
       initialNotifications={notificationsResult.data || []}
+      initialLikedIds={(likesResult.data || []).map((like) => like.post_id)}
     />
   );
 }
