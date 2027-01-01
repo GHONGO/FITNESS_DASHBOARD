@@ -71,6 +71,7 @@ export default function SignupPage() {
           <button className="primary-button" disabled={loading}>{loading ? 'Creating account...' : 'Create account'}</button>
         </form>
         <span className="auth-switch">Already a member? <Link href="/login">Sign in</Link></span>
+        <span className="auth-switch">By creating an account you agree to our <Link href="/privacy">privacy policy</Link>.</span>
       </section>
     </main>
   );
