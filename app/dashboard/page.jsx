@@ -58,6 +58,13 @@ export default async function DashboardPage() {
         .eq('reaction', 'like'),
     ]);
 
+      // Show the error page instead of pretending the lists are empty.
+  const failed = [
+    profileResult, workoutsResult, mealsResult, forumResult,
+    blogResult, notificationsResult, likesResult,
+  ].find((result) => result.error);
+  if (failed) throw failed.error;
+    
   return (
     <FitnessDashboard
       initialProfile={profileResult.data}
