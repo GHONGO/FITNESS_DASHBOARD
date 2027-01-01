@@ -435,6 +435,7 @@ export default function FitnessDashboard({
               <Avatar name={initialProfile?.display_name} url={initialProfile?.avatar_url} />
             </Link>
             <Link className="icon-button" href="/dashboard/training" aria-label="Training calendar" style={{ display: 'grid', placeItems: 'center' }}><Icon name="calendar"/></Link>
+            <Link className="icon-button" href="/dashboard/messages" aria-label="Messages" style={{ display: 'grid', placeItems: 'center' }}><Icon name="community"/></Link>
             <button
               className="icon-button notification"
               aria-label="Notifications"
