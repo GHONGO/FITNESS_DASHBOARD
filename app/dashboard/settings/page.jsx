@@ -18,7 +18,7 @@ export default async function SettingsPage() {
     <>
       <EmailSettings weeklyEmail={!user.app_metadata?.weekly_email_opt_out} />
       <p style={pageStyle}>
-        <Link href="/privacy">Privacy policy</Link>
+        <Link href="/dashboard/coaching">Coaching</Link> · <Link href="/privacy">Privacy policy</Link>
         {isStaff && <> · <Link href="/dashboard/admin">Moderation</Link></>}
       </p>
     </>
