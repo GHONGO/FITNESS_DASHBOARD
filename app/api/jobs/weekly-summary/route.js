@@ -4,6 +4,8 @@ import { createAdminClient } from '../../../../lib/supabase/admin';
 import { sendWeeklySummaries } from '../../../../lib/email';
 import { getUnsubscribeUrl } from '../../../../lib/unsubscribe';
 import { captureServerError } from '../../../../lib/observability';
+import { removeUnusedUploads } from '../../../../lib/cleanup';
+import { getQStashClient } from '../../../../lib/jobs';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -34,54 +36,45 @@ async function countWorkouts(supabase, userIds, since, until) {
   }
 }
 
-async function sendToEveryone(supabase) {
-  // Fixed to midnight UTC so a same-day retry builds the same emails.
-  const until = new Date();
-  until.setUTCHours(0, 0, 0, 0);
+// Sends one page of users, so each run stays well inside the time limit.
+async function sendPage(supabase, page, runDate) {
+  // Fixed to midnight UTC of the run date, so retries build the same emails.
+  const until = new Date(`${runDate}T00:00:00.000Z`);
   const since = new Date(until);
   since.setUTCDate(since.getUTCDate() - 7);
-  const runDate = until.toISOString().slice(0, 10);
 
-  let sent = 0;
-  let failed = 0;
+  const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: USERS_PER_PAGE });
+  if (error) throw error;
+  const hasMore = data.users.length === USERS_PER_PAGE;
 
-  for (let page = 1; ; page += 1) {
-    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: USERS_PER_PAGE });
-    if (error) throw error;
+  const users = data.users.filter(
+    (user) => user.email && user.email_confirmed_at && !user.app_metadata?.weekly_email_opt_out
+  );
+  if (users.length === 0) return { sent: 0, failed: 0, hasMore };
 
-    const users = data.users.filter(
-      (user) => user.email && user.email_confirmed_at && !user.app_metadata?.weekly_email_opt_out
-    );
+  const ids = users.map((user) => user.id);
+  const [profilesResult, counts] = await Promise.all([
+    supabase.from('profiles').select('id, display_name').in('id', ids),
+    countWorkouts(supabase, ids, since.toISOString(), until.toISOString()),
+  ]);
+  if (profilesResult.error) throw profilesResult.error;
+  const names = new Map(profilesResult.data.map((p) => [p.id, p.display_name]));
 
-    if (users.length > 0) {
-      const ids = users.map((user) => user.id);
-      const [profilesResult, counts] = await Promise.all([
-        supabase.from('profiles').select('id, display_name').in('id', ids),
-        countWorkouts(supabase, ids, since.toISOString(), until.toISOString()),
-      ]);
-      if (profilesResult.error) throw profilesResult.error;
-      const names = new Map(profilesResult.data.map((p) => [p.id, p.display_name]));
+  const recipients = users.map((user) => ({
+    to: user.email,
+    name: names.get(user.id) || 'ForgeFit member',
+    workoutCount: counts.get(user.id)?.planned || 0,
+    completedCount: counts.get(user.id)?.completed || 0,
+    unsubscribeUrl: getUnsubscribeUrl(user.id),
+  }));
 
-      const recipients = users.map((user) => ({
-        to: user.email,
-        name: names.get(user.id) || 'ForgeFit member',
-        workoutCount: counts.get(user.id)?.planned || 0,
-        completedCount: counts.get(user.id)?.completed || 0,
-        unsubscribeUrl: getUnsubscribeUrl(user.id),
-      }));
-
-      // The key stops a retry from sending the same batch twice.
-      try {
-        const result = await sendWeeklySummaries(recipients, `weekly/${runDate}/${ids[0]}`);
-        sent += result.sent;
-        failed += result.failed;
-      } catch (batchError) {
-        captureServerError(batchError, { job: 'weekly-summary', page });
-        failed += recipients.length;
-      }
-    }
-
-    if (data.users.length < USERS_PER_PAGE) return { sent, failed };
+  // The key stops a retry from sending the same batch twice.
+  try {
+    const result = await sendWeeklySummaries(recipients, `weekly/${runDate}/${ids[0]}`);
+    return { ...result, hasMore };
+  } catch (batchError) {
+    captureServerError(batchError, { job: 'weekly-summary', page });
+    return { sent: 0, failed: recipients.length, hasMore };
   }
 }
 
@@ -104,12 +97,16 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Invalid QStash signature' }, { status: 401 });
   }
 
+  const input = JSON.parse(body || '{}');
+  const page = Number.isInteger(input.page) && input.page > 0 ? input.page : 1;
+  const runDate = input.runDate || new Date().toISOString().slice(0, 10);
+
   const supabase = createAdminClient();
   const jobResult = await supabase
     .from('background_jobs')
     .insert({
       job_type: 'weekly-summary',
-      payload: JSON.parse(body || '{}'),
+      payload: { page, runDate },
       status: 'running',
       attempts: 1,
       started_at: new Date().toISOString(),
@@ -123,7 +120,21 @@ export async function POST(request) {
   }
 
   try {
-    const { sent, failed } = await sendToEveryone(supabase);
+    const { sent, failed, hasMore } = await sendPage(supabase, page, runDate);
+
+    if (hasMore) {
+      // Queue the next page. The ID stops a retry from queueing it twice.
+      await getQStashClient().publishJSON({
+        url: `${process.env.NEXT_PUBLIC_APP_URL}/api/jobs/weekly-summary`,
+        body: { page: page + 1, runDate },
+        deduplicationId: `weekly-${runDate}-${page + 1}`,
+      });
+    } else {
+      // Weekly housekeeping. A failure here must not fail the emails.
+      await removeUnusedUploads(supabase).catch((error) =>
+        captureServerError(error, { job: 'upload-cleanup' })
+      );
+    }
 
     await supabase
       .from('background_jobs')
@@ -131,7 +142,7 @@ export async function POST(request) {
         status: failed ? 'failed' : 'completed',
         error: failed ? `${failed} emails failed` : null,
         completed_at: new Date().toISOString(),
-        payload: { source: 'weekly-summary-schedule', sent, failed },
+        payload: { page, runDate, sent, failed },
       })
       .eq('id', jobResult.data.id);
 
