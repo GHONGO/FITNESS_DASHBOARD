@@ -6,6 +6,7 @@ import { useState } from 'react';
 import posthog from 'posthog-js';
 import { createClient } from '../../lib/supabase/client';
 import OAuthButtons from '../../components/OAuthButtons';
+import { safeNextPath } from '../../lib/safe-next';
 import { useEffect } from 'react';
 
 export default function LoginPage() {
