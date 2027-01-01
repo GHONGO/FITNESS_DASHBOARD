@@ -37,7 +37,7 @@ export default function LoginPage() {
       return;
     }
     posthog.capture('user_signed_in', { method: 'password' });
-    router.push('/dashboard');
+    router.push(safeNextPath(new URLSearchParams(window.location.search).get('next')));
     router.refresh();
   }
 
