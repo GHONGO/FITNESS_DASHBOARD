@@ -28,7 +28,7 @@ export default function PrivacyPage() {
         <li>Other members can see your display name, photo, forum activity, and anything you publish or share.</li>
         <li>Published blog posts, and your name and photo on them, are public. Forum posts and shared recipes should also be treated as public.</li>
         <li>Anyone who has the link to an uploaded image can open it.</li>
-        <li>Your goals, workouts, meals and diet plans are not shown to other members. Site administrators can access data to run and protect the service, and moderators can view profiles and remove content.</li>
+        <li>Your goals, workouts, meals and diet plans are not shown to other members, except a coach whose invitation you accept, until either of you ends it. Private messages are shown to you and the person you send them to. They are not end-to-end encrypted. Site administrators can access data, including messages, to run and protect the service, and moderators can view profiles and remove content.</li>
       </ul>
 
       <h2>Services we use</h2>
